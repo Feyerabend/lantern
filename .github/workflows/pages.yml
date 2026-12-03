@@ -2,6 +2,7 @@
 #   https://feyerabend.github.io/lantern/lisp.html    Lantern
 #   https://feyerabend.github.io/lantern/plexi.html   Plexi, in colour
 #   https://feyerabend.github.io/lantern/macsyma.html Macsyma
+#   https://feyerabend.github.io/lantern/docex.html   the Document Examiner
 # (In the repository's settings, Pages must take its source from GitHub Actions.)
 name: Pages
 

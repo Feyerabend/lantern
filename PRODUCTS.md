@@ -24,7 +24,7 @@ does.
 |---|---|---|
 | Plexi (done) | Symbolics, 1989 | Neural networks drawn as layers of cells, learning live, in colour. |
 | Macsyma (done) | MIT, then Symbolics from 1982 | Symbolic mathematics: differentiation, simplification and the integration of simple expressions, with the results drawn as 2D formulas made of presentations. |
-| Document Examiner | Symbolics Genera, about 1985 | A hypertext reader for Lantern's own documentation, where every link is a presentation, with bookmarks and a history. |
+| Document Examiner (done) | Symbolics Genera 7, 1986 | A hypertext reader for Lantern's own documentation, where every link is a presentation, with bookmarks and a history. |
 | KEE | IntelliCorp, 1983 | An expert system shell: a knowledge base of frames on CLOS, rules, and instruments (gauges, dials, sliders) tied to slots. |
 | S-Paint | Symbolics Graphics Division, mid 1980s | A paint program for the colour screen, with palettes and brushes. |
 | S-Geometry | Symbolics Graphics Division, mid 1980s | A small 3D wireframe modeller: objects that can be turned and moved with the mouse. |
@@ -49,10 +49,11 @@ with the first product that needs it, and becomes part of the machine:
   edition functions, and those named in `:autoload`, are stubs that load
   it and then call the real one. The world boots at 280k words instead of
   339k, and a new product adds nothing to the boot until it is opened.
-- **Box layout (done, M21).** `world/boxes.lisp`: formulas (Macsyma), pages
-  of text (the Document Examiner) and cells (the Notebook) are all nested
-  boxes with a width, an ascent and a descent, and a box can carry an
-  object, so each part of what is drawn stays tied to it.
+- **Box layout (done, M21).** `world/boxes.lisp`: formulas (Macsyma) and
+  cells (the Notebook) are nested boxes with a width, an ascent and a
+  descent, and a box can carry an object, so each part of what is drawn
+  stays tied to it. The Document Examiner lays out its pages with lines of
+  pieces in several fonts instead, since a box has one font.
 - **Instruments.** Gauges, dials, sliders and strip charts that are tied to
   a value and follow it. Built with KEE, then used in Plexi (rate and noise as
   sliders), in S-Paint (brush size) and in the Notebook. Plexi's strip chart
@@ -67,7 +68,7 @@ with the first product that needs it, and becomes part of the machine:
 
 1. **Macsyma (done).** It brought in `defproduct` and box layout, and then
    loading on use (M22).
-2. **Document Examiner.** Small once box layout exists. It also documents
+2. **Document Examiner (done, M23).** It reads the documents that describe
    the products that come after it.
 3. **KEE.** Brings in instruments, which then go back into Plexi.
 4. **S-Paint, then S-Geometry.** They depend on little but the colour
@@ -112,15 +113,24 @@ exact arithmetic: bignums and ratios, so `1/3 + 1/6` is `1/2`, not `0.5`.
   be clicked. `tests/lisp/macsyma.lisp` checks the algebra, and a screen test
   the drawing.
 
-## Document Examiner
+## Document Examiner (done, M23)
 
-- The documents are `docs/*.md`, turned at build time into Lisp records:
-  sections, paragraphs, code, tables and links.
-- A reader window with a list of topics, the page, bookmarks and a history
-  that can be gone back through. Each link and each mention of a Lisp name
-  is a presentation: a click on `defun` goes to its documentation, and a
-  click on a function goes to its source in Zmacs.
-- Searching the titles and the text.
+`world/docex.lisp`, `(document-examiner)`, and `docex.html`. What was
+planned, and how it came out:
+
+- The documents are `docs/*.md` with the README, PRODUCTS and PLAN. They
+  are not turned into Lisp at build time, as first planned, but kept as
+  Markdown in the world's source and read on the machine the first time
+  the reader opens, so the reader of the documents is itself in Lisp.
+- A reader window with the parts the original had: the viewer, the
+  candidates, the bookmarks (every topic read, which is also the history)
+  and a command line. Each link and each defined Lisp name is a
+  presentation: a click on a link follows it, and a click on a function
+  goes to its source in Zmacs.
+- Looking up words in the titles and the text.
+- The pages are laid out by their own small layout of lines and pieces,
+  not by `world/boxes.lisp`, whose boxes have one font; the Notebook can
+  bring the two together.
 
 ## KEE
 

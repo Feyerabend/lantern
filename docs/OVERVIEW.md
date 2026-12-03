@@ -83,8 +83,9 @@ A window system, drawn entirely by Lisp (`world/windows.lisp`):
   about 1 MB. Open it from disk or put it on any web host: no server is
   needed. The editions are also on the web, on GitHub Pages:
   [lisp.html](https://feyerabend.github.io/lantern/lisp.html),
-  [plexi.html](https://feyerabend.github.io/lantern/plexi.html) and
-  [macsyma.html](https://feyerabend.github.io/lantern/macsyma.html).
+  [plexi.html](https://feyerabend.github.io/lantern/plexi.html),
+  [macsyma.html](https://feyerabend.github.io/lantern/macsyma.html) and
+  [docex.html](https://feyerabend.github.io/lantern/docex.html).
 - **Peek** (system menu): the processes with what they wait for and how much
   of the machine each uses, the windows, and memory, refreshed every second.
   Mouse-R on a process or window offers Kill Process, Select Window and so on.
@@ -93,8 +94,10 @@ A window system, drawn entirely by Lisp (`world/windows.lisp`):
   and fonts.
 - **Colour:** "Colour screen" in the system menu, or `(set-color-scheme
   :color)`, shows the screen through a colour map. **Plexi** (system menu,
-  or `(plexi)`) is a neural network editor, and **Macsyma** (system menu,
-  or `(macsyma)`) does symbolic mathematics; see below.
+  or `(plexi)`) is a neural network editor, **Macsyma** (system menu,
+  or `(macsyma)`) does symbolic mathematics, and the **Document Examiner**
+  (system menu, or `(document-examiner)`) reads these documents on the
+  machine; see below.
 
 **The world is saved.** About 1.5 s after each command, the whole Lisp
 world (every function, variable and object, the Listener's text, and every
@@ -192,6 +195,34 @@ source is in the world, but it is compiled the first time it is used, by
 without it. `(load-product :macsyma)` loads it at once, and a saved world
 keeps it.
 
+## The Document Examiner
+
+The Document Examiner was Genera's reader for the Symbolics documentation
+(Genera 7, 1986; J. H. Walker, *Document Examiner*, Hypertext '87).
+Lantern's, in `world/docex.lisp`, reads Lantern's own Markdown documents:
+the README, the preface, this overview, LISP-MACHINES, PRODUCTS and the
+plan. The Makefile puts them in the world's source after the products, so
+the single-file pages have them too, and they are read and split into
+topics, at their headings of level 1 and 2, the first time the reader is
+opened. `docex.html` starts with it open.
+
+![The Document Examiner: the Macsyma topic of the README, with its table, the candidates for "macsyma" and the bookmarks.](docex.png)
+
+The window is laid out as the original's: the viewer, showing one topic;
+the candidates, which are the documents and the topics of the one being
+read, or the topics found for a word; the bookmarks, one for every topic
+read, newest first; and the `Show:` line, where a word and Return look the
+topics up (all the words, titles first). Back goes to the topic read
+before, and Text size switches the page between the 5×9 font and the
+large fonts.
+
+The page is laid out from the Markdown in Lisp: headings, paragraphs,
+lists, code, quotes and tables, whose columns share the width. Links,
+topics and buttons are presentations: Mouse-L on a link follows it (to a
+topic, an anchor in one, or a world file in Zmacs), and on a Lisp name in
+`code` edits its definition. Find in Documents, on Mouse-R, looks up any
+symbol, in a Listener as well.
+
 ## Keyboard
 
 | Lisp Machine key | Here |
@@ -234,6 +265,7 @@ keeps it.
 | Plexi | networks, learning laws, the network editor | `world/plexi.lisp` |
 | Boxes | 2D layout: fractions, powers, roots, integral signs | `world/boxes.lisp` |
 | Macsyma | its language, simplifier, calculus, the 2D window | `world/macsyma.lisp` |
+| Document Examiner | Markdown read into topics, pages laid out, lookup, links | `world/docex.lisp` |
 | Host | canvas, keyboard and mouse, zoom, the edition | `host/host.js` |
 
 **Boot.** The interpreter runs `boot.lisp` and `compiler.lisp`. The compiler
@@ -375,6 +407,7 @@ A Lisp-2 in the MacLisp / Lisp Machine Lisp tradition, with Common Lisp names:
 | M20 Colour, and Plexi: a colour map, a neural network editor, `plexi.html`, GitHub Pages | done |
 | M21 Layered products, and Macsyma: `defproduct`, box layout, symbolic mathematics in 2D, `macsyma.html` | done |
 | M22 Products loaded on use; Macsyma's `ratsimp`, `factor`, `limit`, `plot2d` and scrolling; large fonts, and font rasters in bits | done |
+| M23 The Document Examiner: Lantern's documents read on the machine, `docex.html` | done |
 
 ## Building and running
 

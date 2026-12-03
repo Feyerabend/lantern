@@ -6,10 +6,11 @@
 #   make stress   collect every 10 allocations and verify the heap (slow)
 #   make serve    serve build/web/ on http://localhost:8742/, and world/*.lisp to the editor
 #                 (build/web/lisp.html is the whole machine in one file: open it from disk;
-#                 build/web/plexi.html is the Plexi edition, in colour, the same way, and
-#                 build/web/macsyma.html the Macsyma edition)
+#                 build/web/plexi.html is the Plexi edition, in colour, the same way,
+#                 build/web/macsyma.html the Macsyma edition, build/web/docex.html the
+#                 Document Examiner's)
 #   make pdf      docs/A-Lisp-Machine-in-the-Browser.pdf from docs/*.md (needs Tectonic)
-#   make docs/lantern.png   the README's screenshot (and docs/plexi.png, docs/macsyma.png)
+#   make docs/lantern.png   the README's screenshot (and docs/plexi.png, docs/macsyma.png, docs/docex.png)
 #   make clean
 
 CLANG   ?= clang
@@ -36,7 +37,7 @@ LDLIBS        = -lm          # the native build's sqrt, sin ...: macOS links the
 WASM_LDFLAGS = --no-entry --initial-memory=100663296 --max-memory=268435456 -z stack-size=1048576
 
 WASM_OBJ = $(patsubst kernel/%.c,build/wasm/%.o,$(KERNEL_SRC))
-TESTS    = tests/lisp/check.lisp tests/lisp/core.lisp tests/lisp/control.lisp tests/lisp/objects.lisp tests/lisp/gc.lisp tests/lisp/debugger.lisp tests/lisp/cl.lisp tests/lisp/cl2.lisp tests/lisp/cl3.lisp tests/lisp/cl4.lisp tests/lisp/cl5.lisp tests/lisp/cl6.lisp tests/lisp/cl7.lisp tests/lisp/cl8.lisp tests/lisp/macsyma.lisp tests/lisp/fonts.lisp
+TESTS    = tests/lisp/check.lisp tests/lisp/core.lisp tests/lisp/control.lisp tests/lisp/objects.lisp tests/lisp/gc.lisp tests/lisp/debugger.lisp tests/lisp/cl.lisp tests/lisp/cl2.lisp tests/lisp/cl3.lisp tests/lisp/cl4.lisp tests/lisp/cl5.lisp tests/lisp/cl6.lisp tests/lisp/cl7.lisp tests/lisp/cl8.lisp tests/lisp/macsyma.lisp tests/lisp/fonts.lisp tests/lisp/docex.lisp
 # the neural networks compute with floats by the million: not under --gc-every
 SLOW_TESTS = tests/lisp/plexi.lisp
 ERRORS_EXPECTED = 16
@@ -45,7 +46,7 @@ ERRORS_EXPECTED = 16
 
 all: web
 
-web: build/web/kernel.wasm build/web/index.html build/web/host.js build/web/lisp.html build/web/plexi.html build/web/macsyma.html
+web: build/web/kernel.wasm build/web/index.html build/web/host.js build/web/lisp.html build/web/plexi.html build/web/macsyma.html build/web/docex.html
 
 # the whole machine as one file, for opening from disk or any plain web host
 build/web/lisp.html: build/web/kernel.wasm host/index.html host/host.js tools/single.py
@@ -58,6 +59,10 @@ build/web/plexi.html: build/web/kernel.wasm host/index.html host/host.js tools/s
 # the Macsyma edition: the machine with a Macsyma window open (PRODUCTS.md)
 build/web/macsyma.html: build/web/kernel.wasm host/index.html host/host.js tools/single.py
 	$(PYTHON) -I tools/single.py host/index.html host/host.js build/web/kernel.wasm macsyma Macsyma > $@
+
+# the Document Examiner's edition: Lantern's documents to read on the machine
+build/web/docex.html: build/web/kernel.wasm host/index.html host/host.js tools/single.py
+	$(PYTHON) -I tools/single.py host/index.html host/host.js build/web/kernel.wasm docex "Document Examiner" > $@
 
 lisp: build/lisp
 
@@ -76,15 +81,17 @@ WORLD = world/boot.lisp world/compiler.lisp world/streams.lisp world/objects.lis
 
 # The layered products (world/products.lisp, PRODUCTS.md): in the world's
 # source after the files above, but compiled only when first used
-PRODUCTS = world/plexi.lisp world/macsyma.lisp
+PRODUCTS = world/plexi.lisp world/macsyma.lisp world/docex.lisp
+# the documents the Document Examiner reads, after the products (docex.lisp)
+DOCUMENTS = README.md docs/PREFACE.md docs/OVERVIEW.md docs/LISP-MACHINES.md PRODUCTS.md PLAN.md
 
 build/font_5x9.lisp: fonts/5x9.txt tools/mkfont.py
 	@mkdir -p build
 	$(PYTHON) -I tools/mkfont.py $< $@ '*glyphs-5x9*' 5 9
 
-build/boot_lisp.h: $(WORLD) $(PRODUCTS) tools/embed.py tools/catworld.py
+build/boot_lisp.h: $(WORLD) $(PRODUCTS) $(DOCUMENTS) tools/embed.py tools/catworld.py
 	@mkdir -p build
-	$(PYTHON) -I tools/catworld.py $(WORLD) --products $(PRODUCTS) > build/world.lisp
+	$(PYTHON) -I tools/catworld.py $(WORLD) --products $(PRODUCTS) $(DOCUMENTS) > build/world.lisp
 	$(PYTHON) -I tools/embed.py build/world.lisp $@ boot_lisp
 
 build/wasm/%.o: kernel/%.c $(HEADERS)
@@ -145,7 +152,7 @@ test: build/lisp build/lisp-asan build/shot
 	rm -rf build/shot-src && mkdir -p build/shot-src && cp world/*.lisp build/shot-src/
 	./build/shot build/shot.ppm build/shot-src
 	@echo "== M9: a world built from the files the editor saved has the change"
-	$(PYTHON) -I tools/catworld.py $(subst world/,build/shot-src/,$(WORLD)) --products $(subst world/,build/shot-src/,$(PRODUCTS)) > build/shot-src/world.lisp
+	$(PYTHON) -I tools/catworld.py $(subst world/,build/shot-src/,$(WORLD)) --products $(subst world/,build/shot-src/,$(PRODUCTS)) $(DOCUMENTS) > build/shot-src/world.lisp
 	$(PYTHON) -I tools/embed.py build/shot-src/world.lisp build/shot-src/boot_lisp.h boot_lisp
 	$(CLANG) -std=c11 -D_DEFAULT_SOURCE -O1 -Ikernel -Ibuild/shot-src -Ibuild host/native_repl.c $(LISP_SRC) -o build/shot-src/lisp $(LDLIBS)
 	./build/shot-src/lisp tests/lisp/check.lisp tests/lisp/rebuilt.lisp
@@ -191,6 +198,14 @@ docs/plexi.png: build/screenshot tools/ppm2png.py
 
 # Macsyma's picture: the edition's lines, and one more typed into the window
 MACSYMA_FORMS = '(macsyma-edition)' 'solve(x^2 - 5*x + 6 = 0, x);'
+
+# the Document Examiner's picture: its edition, a word looked up
+DOCEX_FORMS = '(document-examiner-edition)' '@wait 600' 'macsyma' '@wait 200'
+
+docs/docex.png: build/screenshot tools/ppm2png.py
+	@mkdir -p build/docs
+	./build/screenshot build/docs/docex.ppm 900 600 2 $(DOCEX_FORMS) > /dev/null
+	$(PYTHON) -I tools/ppm2png.py build/docs/docex.ppm $@
 
 docs/macsyma.png: build/screenshot tools/ppm2png.py
 	@mkdir -p build/docs

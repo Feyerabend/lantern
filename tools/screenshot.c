@@ -3,6 +3,7 @@
  * Everything on the screen is drawn by the Lisp Listener.
  *
  * usage: screenshot out.ppm WIDTH HEIGHT SCALE [line...]
+ *        a line "@wait N" types nothing and runs N more frames
  * Each line is typed and followed by Return.
  */
 #include <stdio.h>
@@ -27,6 +28,10 @@ int main(int argc, char **argv)
     kernel_frame(t);
 
     for (int i = 5; i < argc; i++) {
+        if (strncmp(argv[i], "@wait ", 6) == 0) {             /* "@wait N": N more frames, nothing typed */
+            for (int k = atoi(argv[i] + 6); k > 0; k--) kernel_frame(t += 16);
+            continue;
+        }
         int len = (int)strlen(argv[i]), pos = 0;
         while (pos < len) {                        /* the line is UTF-8: one key per character */
             kernel_post_event(EV_KEY_DOWN, (uint32_t)utf8_decode(argv[i], len, &pos), 0, 0);

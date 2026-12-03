@@ -689,6 +689,36 @@ int main(int argc, char **argv)
     direct("(kill-window (find-macsyma-window))");
     frames(10);
 
+    /* ---- the Document Examiner: a word looked up, a candidate clicked, Back ---- */
+    direct("(document-examiner)");
+    for (int i = 0; i < 400; i++) {                      /* loaded and the documents read on first use */
+        frames(5);
+        if (direct("(let ((w (find-docex-window))) (and w (docex-records w) t))") != NIL) break;
+    }
+    fails += check(direct("(if (eq (find-docex-window) *selected-window*) 1 0)") == MAKE_FIX(1),
+                   "(document-examiner) opens the Document Examiner on the Read Me");
+    type_line("keyboard");
+    frames(30);
+    fails += check(direct_is("(docex-topic-title (docex-topic (find-docex-window)))", "Keyboard"),
+                   "a word typed and Return: the topics that mention it, the first one shown");
+    /* Mouse-L on another candidate shows it */
+    click_at(direct("(let* ((w (find-docex-window))"
+                    "       (p (find-if (lambda (r) (and (docex-topic-p (aref r 0))"
+                    "                                    (string= (docex-topic-title (aref r 0)) \"The language\")))"
+                    "                   (docex-records w))))"
+                    "  (and p (list (+ (window-x w) (aref p 1) 4) (+ (window-y w) (aref p 2) 4))))"), 0);
+    frames(30);
+    fails += check(direct_is("(docex-topic-title (docex-topic (find-docex-window)))", "The language"),
+                   "Mouse-L on a candidate: Show Topic");
+    click_at(direct("(let* ((w (find-docex-window))"
+                    "       (p (find-if (lambda (r) (eq (aref r 0) (car *docex-buttons*))) (docex-records w))))"
+                    "  (and p (list (+ (window-x w) (aref p 1) 4) (+ (window-y w) (aref p 2) 4))))"), 0);
+    frames(30);
+    fails += check(direct_is("(docex-topic-title (docex-topic (find-docex-window)))", "Keyboard"),
+                   "Back goes to the topic read before");
+    direct("(kill-window (find-docex-window))");
+    frames(10);
+
     int accepted = 0;
     for (int i = 0; i < 5000; i++) accepted += kernel_post_event(EV_MOUSE_MOVE, 760, 300, 0);
     fails += check(accepted == 4096, "the event queue holds 4096 events and rejects the rest");

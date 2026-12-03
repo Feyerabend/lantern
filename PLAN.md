@@ -1106,6 +1106,42 @@ the preface in [docs/PREFACE.md](docs/PREFACE.md), into the manual,
     (155 checks) also checks loading on
     use, `ratsimp`, `factor`, limits, plots and scrolling. The screen test
     waits for Plexi to load and draw before it clicks Train.
+- **M23 — done (2026-12-03).** The Document Examiner, after Genera's reader
+  for the Symbolics documentation (`world/docex.lisp`, PRODUCTS.md).
+  - **The documents:** README, PREFACE, OVERVIEW, LISP-MACHINES, PRODUCTS and
+    PLAN go into the world's source after the products (`DOCUMENTS` in the
+    Makefile), so every page has them. The first time the reader opens, the
+    source is split into its files once, and each document is read from
+    Markdown into blocks (headings, paragraphs, items, code, quotes, rules,
+    tables) and its text into runs with a style and what they present: a
+    link, or a defined Lisp name in `code`. A document is split into topics
+    at its headings of level 1 and 2: 51 topics, read in about 0.3 s
+    natively, 73k words of heap.
+  - **Pages:** a topic is laid out for the window's width into lines of
+    pieces, in the 5x9 fonts or the large ones, with lists indented, code
+    in the fixed font with a rule beside it, links underlined, and tables
+    whose columns take their natural width or share the room, with the
+    cells wrapped. Only the lines in view are drawn, into a bitmap of the
+    page's size that clips them.
+  - **The window,** as Walker describes the original: the viewer; the
+    candidates (the documents and the topics of the one being read, or the
+    topics found); the bookmarks, every topic read, newest first; and the
+    `Show:` line, where a word and Return look topics up, every word, titles
+    first, and show the first. Back, Text size, Page Up and Down, the
+    arrows. `docex.html` is its edition.
+  - **Presentations:** links (Follow Link), topics (Show Topic), buttons
+    (Press), and Lisp names, whose Mouse-L edits the definition: a
+    presentation can now name its own Mouse-L command
+    (`presentation-click-command`). Find in Documents applies to every
+    symbol, in the Listener too. `*short-names*` lets a program name its
+    objects in the mouse line, so a topic is not printed whole.
+  - **The machine:** `world-source-file` goes from line to line with
+    `%char-index` (about 0.1 s for the last file, was more); the
+    screenshot tool takes `@wait N`.
+  - **Tests:** `tests/lisp/docex.lisp` (59 checks: blocks, runs, tables,
+    slugs, the documents, links, lookup, layout, the window's history and
+    bookmarks, the commands). The screen test opens the reader, looks up a
+    word, clicks a candidate and Back.
 
 ## Vision
 
@@ -1440,6 +1476,15 @@ Lantern is 1.0:
   packed one bit a pixel.
 - **Done when:** the machine boots without the products, `(macsyma)` and
   `(plexi)` load them on first use, and the tests pass as before.
+
+### M23 — The Document Examiner (done)
+- Lantern's Markdown documents in the world, read into topics on the
+  machine; pages laid out with headings, lists, code and tables.
+- The viewer, candidates, bookmarks and command line of the original; links
+  and Lisp names as presentations; Find in Documents on any symbol.
+- `docex.html`, its edition.
+- **Done when:** the edition opens on the README; a word looked up shows the
+  topics that mention it; a candidate clicked is shown, and Back returns.
 
 ## Repository layout (proposed)
 

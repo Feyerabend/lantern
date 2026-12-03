@@ -124,7 +124,27 @@ Page Up and Page Down (or m-V and c-V) scroll back through the lines.
 
 Run Macsyma: [https://feyerabend.github.io/lantern/macsyma.html](https://feyerabend.github.io/lantern/macsyma.html).
 
-Plexi and Macsyma are Lantern's first *layered products*, as Symbolics
+## The Document Examiner
+
+The Document Examiner was the reader for the Symbolics documentation, from
+Genera 7 (1986). Lantern's reads Lantern's own documents: this file, the
+overview, the comparison with the Lisp Machines, the products and the plan.
+`build/web/docex.html` starts with it open, and `(document-examiner)` or
+"Document Examiner" in the system menu opens it in the other editions.
+
+![The Document Examiner: the Macsyma topic of this file, with its table, the candidate topics for "macsyma" and the bookmarks](docs/docex.png)
+
+As in the original, it shows one topic at a time, with the candidate topics
+and the bookmarks beside it; every topic read gets a bookmark, and Back
+goes to the one before. Type a word and Return on the `Show:` line to see
+the topics that mention it. Links are presentations: Mouse-L follows one,
+and on a Lisp name in `code` it opens the definition in Zmacs. Mouse-R on
+any symbol, in a Listener too, offers Find in Documents. Text size switches
+the page to the large fonts.
+
+Run it: [https://feyerabend.github.io/lantern/docex.html](https://feyerabend.github.io/lantern/docex.html).
+
+Plexi, Macsyma and the Document Examiner are Lantern's *layered products*, as Symbolics
 called the programs it sold to run on Genera. A product is loaded the first
 time it is used, so the machine boots without them; `(load-product
 :macsyma)` loads one at once. [PRODUCTS.md](PRODUCTS.md) is the plan for
@@ -172,7 +192,7 @@ Run Plexi, in colour: [https://feyerabend.github.io/lantern/plexi.html](https://
 | Folder | Description |
 |---|---|
 | `kernel/` | the C kernel: memory, garbage collector, reader, printer, interpreter, VM, graphics, files |
-| `world/` | the Lisp world, loaded in order at boot: compiler, objects, Common Lisp, windows and tools; the products (Plexi, Macsyma) are loaded when first used |
+| `world/` | the Lisp world, loaded in order at boot: compiler, objects, Common Lisp, windows and tools; the products (Plexi, Macsyma, the Document Examiner) are loaded when first used |
 | `host/` | the browser side (`host.js`, `index.html`) and the native REPL |
 | `fonts/` | the bitmap font, as text |
 | `tests/` | the Lisp test suites and the screen tests |

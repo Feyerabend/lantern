@@ -282,6 +282,21 @@ is first used, much as the Lisp Machines' autoload did (M22). The results are dr
 formulas from nested boxes (`world/boxes.lisp`), and every part of one is a
 presentation, which the original's terminal could not offer.
 
+### 3.15 Applications: the Document Examiner
+
+Symbolics shipped its documentation on the machine. From Genera 7 (1986) it
+was written in Concordia and kept as records of topics, and the **Document
+Examiner** read it: a viewer for one topic, panes of candidate topics and
+of bookmarks, and a command line to look topics up. Every topic read got a
+bookmark, so the way back was always there, and every link and name in the
+text was a presentation, as everything on the screen was.
+
+*Lantern:* its Document Examiner (M23, `world/docex.lisp`) has the same four
+parts. Its documents are Lantern's own Markdown files, kept in the world's
+source and read into topics the first time it is opened; the original's
+were compiled records. A link follows to a topic or a source file, and a
+Lisp name in the text goes to its definition in Zmacs.
+
 ---
 
 ## 4. The language: Lisp Machine Lisp vs. this Lisp

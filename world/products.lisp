@@ -61,28 +61,20 @@
                  (apply f args)))
     stub))
 
-;; the text of FILE in the world's source, or NIL
-(defun world-source-file (file)
-  (let* ((src (%world-source)) (n (length src))
-         (mark (string-append ";;;; FILE " file (string #\Newline))) (m (length mark))
-         (start nil) (i 0))
-    ;; the mark, at the start of a line
-    (while (and (null start) (<= (+ i m) n))
-      (when (and (or (= i 0) (eq (aref src (1- i)) #\Newline))
-                 (let ((k 0))
-                   (while (and (< k m) (eq (aref src (+ i k)) (aref mark k))) (setq k (1+ k)))
-                   (= k m)))
-        (setq start (+ i m)))
-      (setq i (1+ i)))
-    (when start
-      ;; up to the next file
-      (let ((end start) (found nil))
-        (while (and (not found) (< end n))
-          (if (and (eq (aref src end) #\;) (eq (aref src (1- end)) #\Newline)
-                   (<= (+ end 9) n) (string= (substring src end (+ end 9)) ";;;; FILE"))
-              (setq found t)
-              (setq end (1+ end))))
-        (substring src start end)))))
+;; the text of FILE in the world's source (SRC, if it is at hand), or NIL.
+;; It goes from line to line, by the primitive %CHAR-INDEX.
+(defun world-source-file (file &optional src)
+  (let* ((src (or src (%world-source))) (n (length src))
+         (mark (string-append ";;;; FILE " file)) (m (length mark))
+         (start nil) (end nil) (i 0))
+    (flet ((mark-at-p (i k) (and (<= (+ i k) n) (string= (substring src i (+ i k)) (substring mark 0 k)))))
+      (while (and i (< i n) (null end))
+        (let ((nl (or (%char-index #\Newline src i n) n)))
+          (cond ((null start)
+                 (when (and (= (- nl i) m) (mark-at-p i m)) (setq start (min n (1+ nl)))))
+                ((mark-at-p i 9) (setq end i)))      ; the next ";;;; FILE"
+          (setq i (1+ nl)))))
+    (and start (substring src start (or end n)))))
 
 ;; an input stream that gives TEXT a line at a time, so that the reader,
 ;; which takes at most 64K characters at once, sees only the form it reads
@@ -129,3 +121,7 @@
 (defproduct :macsyma :title "Macsyma" :menu "Macsyma symbolic mathematics"
             :file "macsyma.lisp" :start macsyma :edition macsyma-edition
             :autoload (macsyma-eval macsyma-command find-macsyma-window))
+
+(defproduct :docex :title "Document Examiner" :menu "Document Examiner"
+            :file "docex.lisp" :start document-examiner :edition document-examiner-edition
+            :autoload (docex-search docex-send find-docex-window))

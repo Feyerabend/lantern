@@ -169,8 +169,14 @@
 
 ;;; ---- what the window system asks about presentations ----------------------------
 
+;; ((predicate . function) ...): how a program names its own objects in
+;; the mouse documentation line, so they are not printed whole
+(defvar *short-names* nil)
+
 (defun short-printed (object n)
-  (let ((s (cond ((debug-frame-p object) (string-append "frame " (princ-to-string (aref object 2))))
+  (let ((s (cond ((let ((h (find-if (lambda (h) (funcall (car h) object)) *short-names*)))
+                    (and h (funcall (cdr h) object))))
+                 ((debug-frame-p object) (string-append "frame " (princ-to-string (aref object 2))))
                  ((restartp object) (string-append "restart: " (restart-report object)))
                  ((peek-mode-object-p object) (string-append "the " (string-downcase (string-trim-colon (symbol-name (aref object 1)))) " view"))
                  (t (prin1-to-string object)))))
@@ -181,7 +187,7 @@
          (names (mapcar #'command-name (applicable-commands object))))
     (if (eq (presentation-action p) :back)
         "Mouse-L: back to the object inspected before."
-        (string-append "Mouse-L: " (command-name (click-command object)) " " (short-printed object 30) ".   Mouse-R: "
+        (string-append "Mouse-L: " (command-name (presentation-click-command p)) " " (short-printed object 30) ".   Mouse-R: "
                        (if (cdr names)
                            (reduce (lambda (a b) (string-append a ", " b)) (cdr names))
                            "commands")))))
@@ -195,10 +201,16 @@
   (or (dolist (c *click-commands*) (when (funcall (car c) object) (return (find-command (cdr c)))))
       (find-command "Inspect")))
 
+;; a presentation's own Mouse-L command, if its action names one, e.g.
+;; #(name x y w h "Edit Definition"); else the one for its object's type
+(defun presentation-click-command (p)
+  (let ((a (presentation-action p)))
+    (or (and (stringp a) (find-command a)) (click-command (aref p 0)))))
+
 (defun presentation-click (w p)
   (if (eq (presentation-action p) :back)
       (inspector-back w)
-      (run-command (click-command (aref p 0)) (list (aref p 0)) w)))
+      (run-command (presentation-click-command p) (list (aref p 0)) w)))
 
 (defun presentation-menu-items (w p)
   (let ((object (aref p 0)))

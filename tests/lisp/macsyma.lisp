@@ -3,7 +3,7 @@
 ;;; product declarations (world/products.lisp).
 
 ;;; the products: declared at boot, loaded when first used
-(check (mapcar #'product-name *products*) '(:plexi :macsyma))
+(check (mapcar #'product-name *products*) '(:plexi :macsyma :docex))
 (check (product-loaded-p (find-product :macsyma)) nil)
 (check (fboundp 'mdiff) nil)
 (check (macsyma-eval "diff(x^2, x)") (list '* 2 (intern "x" "MACSYMA-USER")))  ; an autoload stub loads it

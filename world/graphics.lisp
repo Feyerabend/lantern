@@ -171,16 +171,19 @@
 ;;; raster is packed to bits), so each is built the first time it is asked
 ;;; for and kept: (large-font), (large-font :bold t), (large-font :fixed t).
 
-;; is there ink at X, Y in ROWS, the strings of a glyph
+;; is there ink at X, Y in ROWS, a vector of the strings of a glyph
 (defun glyph-ink-p (rows x y)
   (and (>= y 0) (< y (length rows)) (>= x 0)
-       (let ((row (nth y rows))) (and (< x (length row)) (eq (aref row x) #\#)))))
+       (let ((row (aref rows y))) (and (< x (length row)) (eq (aref row x) #\#)))))
 
 ;; a line of glyph description, at twice the size; SMOOTH uses Scale2x
 (defun scale-glyph-line (line &optional (smooth t))
-  (let* ((rows (split-string (substring line 2) #\|)) (out nil))
-    (dotimes (y (length rows))
-      (let* ((w (length (nth y rows)))
+  (let* ((rows (coerce (split-string (substring line 2) #\|) 'vector))
+         (h (length rows))
+         (out (make-string-output-stream)))
+    (write-string (substring line 0 2) out)
+    (dotimes (y h)
+      (let* ((w (length (aref rows y)))
              (r0 (make-string (* 2 w) :initial-element #\.))
              (r1 (make-string (* 2 w) :initial-element #\.)))
         (dotimes (x w)
@@ -195,11 +198,11 @@
             (when e1 (setf (aref r0 (1+ (* 2 x))) #\#))
             (when e2 (setf (aref r1 (* 2 x)) #\#))
             (when e3 (setf (aref r1 (1+ (* 2 x))) #\#))))
-        (push r0 out)
-        (push r1 out)))
-    (let ((s (substring line 0 2)) (sep ""))
-      (dolist (r (nreverse out)) (setq s (string-append s sep r) sep "|"))
-      s)))
+        (unless (= y 0) (write-char #\| out))
+        (write-string r0 out)
+        (write-char #\| out)
+        (write-string r1 out)))
+    (get-output-stream-string out)))
 
 (defvar *large-fonts* nil)               ; ((bold . fixed) . font), as they are built
 
