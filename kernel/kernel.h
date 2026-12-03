@@ -70,6 +70,8 @@ enum {
     KEY_RIGHT   = 0x110109,
     KEY_UP      = 0x11010A,
     KEY_DOWN    = 0x11010B,
+    KEY_PAGE_UP   = 0x11010C,  /* the Lisp Machines' m-Scroll and Scroll */
+    KEY_PAGE_DOWN = 0x11010D,
 };
 
 typedef struct {

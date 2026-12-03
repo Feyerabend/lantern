@@ -905,7 +905,7 @@ P(p_real_time) { (void)a; (void)n; return MAKE_FIX((fixnum_t)lisp_now_ms); }
 /* graphics, events, host (gprims.c) */
 #define G(name) obj name(obj *a, int n);
 G(gp_bitblt) G(gp_draw_rect) G(gp_draw_char) G(gp_pixel) G(gp_screen_width) G(gp_screen_height)
-G(gp_make_bytes) G(gp_next_event) G(gp_wait) G(gp_host_write) G(gp_host_fresh_line)
+G(gp_make_bytes) G(gp_pack_bits) G(gp_next_event) G(gp_wait) G(gp_host_write) G(gp_host_fresh_line)
 G(gp_world_changed) G(gp_heap_stats) G(gp_read_from_string) G(gp_logand) G(gp_logior)
 G(gp_logxor) G(gp_ash) G(gp_integer_length) G(gp_logcount) G(gp_process_yield) G(gp_process_sleep) G(gp_store_conditional)
 G(gp_file_request) G(gp_file_server_p)
@@ -1047,6 +1047,7 @@ const prim_t prims[] = {
     { "%SCREEN-WIDTH", gp_screen_width, 0, 0 },
     { "%SCREEN-HEIGHT", gp_screen_height, 0, 0 },
     { "%MAKE-BYTES", gp_make_bytes, 1, 1 },
+    { "%PACK-BITS", gp_pack_bits, 1, 1 },
     { "%NEXT-EVENT", gp_next_event, 0, 0 },
     { "%WAIT-FOR-EVENT", gp_wait, 0, 1 },
     { "%HOST-WRITE", gp_host_write, 1, 1 },

@@ -2,10 +2,19 @@
 ;;; language, simplifying, differentiating, integrating and printing, and the
 ;;; product declarations (world/products.lisp).
 
+;;; the products: declared at boot, loaded when first used
+(check (mapcar #'product-name *products*) '(:plexi :macsyma))
+(check (product-loaded-p (find-product :macsyma)) nil)
+(check (fboundp 'mdiff) nil)
+(check (macsyma-eval "diff(x^2, x)") (list '* 2 (intern "x" "MACSYMA-USER")))  ; an autoload stub loads it
+(check (product-loaded-p (find-product :macsyma)) t)
+(check (load-product :macsyma) t)                               ; once only
+(check (handler-case (load-product :no-such-product) (error (c) :error)) :error)
+(check (and (search "(defun mdiff" (world-source-file "macsyma.lisp")) t) t)
+(check (world-source-file "no-such-file.lisp") nil)
+
 (defun mm (line) (macsyma-string (macsyma-eval line)))
 
-;;; the products
-(check (mapcar #'product-name *products*) '(:plexi :macsyma))
 (check (product-title (find-product :macsyma)) "Macsyma")
 (check (and (member "Macsyma symbolic mathematics" (mapcar #'car (product-menu-items)) :test #'string=) t) t)
 (check (start-edition nil) nil)
@@ -103,6 +112,67 @@
 (check (mm "solve(x^2 + 1, x)") "[x=-%i,x=%i]")
 (check (mm "solve(x^2 = 2, x)") "[x=-sqrt(2),x=sqrt(2)]")
 (check (mm "solve(3*x + 2 = 8, x)") "[x=2]")
+
+;;; ratsimp and factor
+(check (mm "ratsimp((x^2-1)/(x-1))") "x+1")
+(check (mm "ratsimp(1/x + 1/(x+1))") "(2*x+1)/(x^2+x)")
+(check (mm "ratsimp((x^3-1)/(x^2-1))") "(x^2+x+1)/(x+1)")
+(check (mm "ratsimp(a/b + c/d)") "(a*d+b*c)/(b*d)")
+(check (mm "factor(x^2-1)") "(x-1)*(x+1)")
+(check (mm "factor(2*x^2-8)") "2*(x-2)*(x+2)")
+(check (mm "factor(x^4-1)") "(x-1)*(x+1)*(x^2+1)")
+(check (mm "factor(x^2+2*x+1)") "(x+1)^2")
+(check (mm "factor(6*x^2+5*x+1)") "(3*x+1)*(2*x+1)")
+(check (mm "factor(x^3-x)") "x*(x-1)*(x+1)")
+(check (mm "factor(x^2-2)") "x^2-2")                 ; no rational roots
+(check (mm "factor((x^2-1)/(x^2+2*x+1))") "(x-1)/(x+1)")
+(check (mm "factor(360)") "2^3*3^2*5")
+(check (mm "factor(12/35)") "2^2*3/(5*7)")
+(check (mm "factor(17)") "17")
+(check (mm "diff(factor(x^2-1), x)") "2*x")         ; multiplied out for the next function
+(check (mm "expand(factor(x^3-x))") "x^3-x")
+
+;;; limits
+(check (mm "limit(x^2, x, 3)") "9")
+(check (mm "limit(sin(x)/x, x, 0)") "1")
+(check (mm "limit((1-cos(x))/x^2, x, 0)") "1/2")
+(check (mm "limit((x^2-4)/(x-2), x, 2)") "4")
+(check (mm "limit((2*x^2+1)/(x^2+3), x, inf)") "2")
+(check (mm "limit(x*log(x), x, 0)") "0")             ; 0 times infinity
+(check (mm "limit(log(x)/x, x, inf)") "0")           ; infinity over infinity
+(check (mm "limit(x^3/%e^x, x, inf)") "0")
+(check (mm "limit(%e^(-x), x, inf)") "0")
+(check (mm "limit(1/x, x, 0, plus)") "inf")
+(check (mm "limit(1/x, x, 0, minus)") "minf")
+(check (mm "limit(1/x, x, 0)") "und")
+(check (mm "limit(1/x^2, x, 0)") "inf")
+(check (mm "limit(x*%e^(1/x), x, 0, plus)") "inf")
+(check (mm "limit(1/sin(1/x), x, 0)") "limit(1/sin(1/x),x,0)")   ; left as a limit
+(check (handler-case (mm "log(0)") (error (c) :error)) :error)
+
+;;; plots: the result is the graph
+(check (mm "plot2d(sin(x), [x, 0, 2*%pi])") "plot2d(sin(x),[x,0,2*%pi])")
+(let ((b (mbox (macsyma-eval "plot2d(x^2, [x, -1, 1])"))))
+  (check (> (box-height b) 100) t)
+  (check (> (length (box-rules b)) 150) t))            ; the frame, the axis and the curve
+(check (handler-case (mm "plot2d(x^2, x)") (error (c) :error)) :error)
+
+;;; scrolling back in the window
+(let ((w (make-instance 'macsyma-window)))
+  (reshape-window w 0 0 400 200)
+  (dotimes (i 30) (macsyma-enter w (string-append (princ-to-string i) "+x")))
+  (check (macsyma-count w) 30)
+  (check (< 0 (macsyma-max-scroll w) 29) t)              ; some of the 30 fit, not all
+  (macsyma-key w (vector ev-key-down key-page-up 0 0))
+  (check (macsyma-scroll w) 3)
+  (macsyma-key w (vector ev-key-down 118 0 mod-meta))   ; m-V
+  (check (macsyma-scroll w) 6)
+  (macsyma-key w (vector ev-key-down 118 0 mod-control)) ; c-V
+  (check (macsyma-scroll w) 3)
+  (dotimes (i 20) (macsyma-key w (vector ev-key-down key-page-up 0 0)))
+  (check (macsyma-scroll w) (macsyma-max-scroll w))      ; no further back than the first line
+  (macsyma-key w (vector ev-key-down key-return 0 0))
+  (check (macsyma-scroll w) 0))
 
 ;;; variables, functions, the lines before
 (check (mm "a : 3") "3")

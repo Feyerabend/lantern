@@ -647,7 +647,12 @@ int main(int argc, char **argv)
         fails += check(direct("(if (eq (find-plexi-window) *selected-window*) 1 0)") == MAKE_FIX(1),
                        "(plexi) opens the network editor");
         direct("(plexi-command '(:paradigm \"Back Propagation\"))");
-        frames(20);
+        /* Plexi is loaded on first use: wait until its editor has drawn the network */
+        for (int i = 0; i < 600; i++) {
+            frames(5);
+            if (direct("(let ((w (find-plexi-window))) (and w *plexi-network* (plexi-hits w)"
+                       " (equal (network-name *plexi-network*) \"Back Propagation\") t))") != NIL) break;
+        }
         /* click its Train button, where the editor last drew it */
         click_at(direct("(let* ((w (find-plexi-window))"
                         "       (h (find '(:train) (plexi-hits w) :key (lambda (h) (nthcdr 4 h)) :test #'equal)))"

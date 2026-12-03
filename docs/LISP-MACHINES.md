@@ -275,8 +275,10 @@ came after it.
 *Lantern:* its Macsyma (M21, `world/macsyma.lisp`) is a small one. It reads
 Macsyma's language and numbers the lines `(c1)` and `(d1)`. It simplifies,
 differentiates, integrates (the first stage of SIN, then integration by
-parts), expands, makes Taylor polynomials and solves equations of degree 1
-and 2, with Lantern's exact ratios and bignums. The results are drawn as 2D
+parts), expands, factors, simplifies quotients, takes limits, makes Taylor
+polynomials, solves equations of degree 1 and 2 and plots, with Lantern's
+exact ratios and bignums. Like the products on Genera it is loaded when it
+is first used, much as the Lisp Machines' autoload did (M22). The results are drawn as 2D
 formulas from nested boxes (`world/boxes.lisp`), and every part of one is a
 presentation, which the original's terminal could not offer.
 

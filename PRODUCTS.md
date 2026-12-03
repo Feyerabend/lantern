@@ -38,17 +38,17 @@ with the first product that needs it, and becomes part of the machine:
 
 - **Products themselves (done, M21).** `world/products.lisp`:
   `(defproduct :macsyma :title "Macsyma" :menu "Macsyma symbolic
-  mathematics" :start macsyma :edition macsyma-edition)` gives the product
+  mathematics" :file "macsyma.lisp" :start macsyma :edition
+  macsyma-edition :autoload (macsyma-eval ...))` gives the product
   its system-menu line and makes it an edition, with a saved world of its
   own in the browser. The kernel takes the edition by name, so a new
   edition needs only its `defproduct` and its page in the Makefile.
-- **Loading a product when it is used (not yet).** Every file in `WORLD` is
-  compiled at every boot. Macsyma made the world 35k words larger, and the
-  semispaces had to grow from 8 to 16 MiB to leave the screen tests room.
-  With seven products the boot and the heap both grow, so a product's file
-  is to be loaded the first time it is opened, or at boot only in its own
-  edition. That needs the product sources kept in the kernel as text and
-  compiled on demand, since the single-file pages have no files to load.
+- **Loading a product when it is used (done, M22).** The product files
+  are kept in the world's source after a line `;;;; PRODUCTS`, where the
+  kernel stops loading at boot. Until a product is loaded, its start and
+  edition functions, and those named in `:autoload`, are stubs that load
+  it and then call the real one. The world boots at 280k words instead of
+  339k, and a new product adds nothing to the boot until it is opened.
 - **Box layout (done, M21).** `world/boxes.lisp`: formulas (Macsyma), pages
   of text (the Document Examiner) and cells (the Notebook) are all nested
   boxes with a width, an ascent and a descent, and a box can carry an
@@ -57,14 +57,16 @@ with the first product that needs it, and becomes part of the machine:
   a value and follow it. Built with KEE, then used in Plexi (rate and noise as
   sliders), in S-Paint (brush size) and in the Notebook. Plexi's strip chart
   is the start of it.
-- **Fonts.** There is only the 5×9 bitmap font. It is enough for Macsyma.
-  The Document Examiner and the Notebook need a larger font and a bold one.
-  Built before the Document Examiner.
+- **Fonts (done, M22).** Besides the 5×9 font there are large fonts,
+  10×18, plain, bold and fixed: the 5×9 glyphs doubled with Scale2x, built
+  the first time they are asked for (`(large-font :bold t)`). Font rasters
+  are kept one bit a pixel. A font drawn for the size, rather than doubled,
+  can come later if the Document Examiner needs it.
 
 ## The order
 
-1. **Macsyma (done).** It brought in `defproduct` and box layout. Loading
-   on use is still to come, before the products grow many more.
+1. **Macsyma (done).** It brought in `defproduct` and box layout, and then
+   loading on use (M22).
 2. **Document Examiner.** Small once box layout exists. It also documents
    the products that come after it.
 3. **KEE.** Brings in instruments, which then go back into Plexi.
@@ -82,8 +84,9 @@ about the original machines, a part in [docs/LISP-MACHINES.md](docs/LISP-MACHINE
 
 `world/macsyma.lisp`, `(macsyma)`, and `macsyma.html`. What was planned is
 below; all of it was built, with `taylor`, `solve` (degree 1 and 2), `subst`
-and `float` besides. The reader takes Macsyma's infix language from the
-start, not Lisp forms.
+and `float` besides, and in M22 `ratsimp`, `factor`, `limit`, `plot2d` and
+scrolling back. The reader takes Macsyma's infix language from the start,
+not Lisp forms.
 
 Lisp suits this well. Expressions are lists, and the machine already has
 exact arithmetic: bignums and ratios, so `1/3 + 1/6` is `1/2`, not `0.5`.

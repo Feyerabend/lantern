@@ -208,13 +208,30 @@ void lisp_init(void (*output)(const char *p, int n))
     waiting = 0;
 }
 
-/* Build the world from source: boot.lisp, then the compiler. */
+/* Where the layered products start in the world source: after a line
+ * ";;;; PRODUCTS" (tools/catworld.py). They are not loaded at boot; each is
+ * compiled from its part of the source the first time it is used
+ * (world/products.lisp). => the length of the part loaded at boot. */
+static long boot_part_length(void)
+{
+    static const char mark[] = "\n;;;; PRODUCTS\n";
+    long len = (long)sizeof boot_lisp - 1, m = (long)sizeof mark - 1;
+    for (long i = 0; i + m <= len; i++) {
+        long k = 0;
+        while (k < m && boot_lisp[i + k] == mark[k]) k++;
+        if (k == m) return i + 1;
+    }
+    return len;
+}
+
+/* Build the world from source: boot.lisp, then the compiler, and the rest
+ * up to the products. */
 void lisp_load_world(void)
 {
     int echo = repl_echo;
     repl_echo = 0;
     /* feed the source in pieces that end at a newline, evaluating as we go */
-    long len = (long)sizeof boot_lisp - 1, pos = 0;
+    long len = boot_part_length(), pos = 0;
     while (pos < len) {
         long n = len - pos;
         if (n > INBUF_MAX / 2) {

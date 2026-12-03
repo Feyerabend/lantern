@@ -5,8 +5,10 @@
  * Bitmaps and fonts are ordinary Lisp data built in world/graphics.lisp:
  *
  *   bitmap  #(:bitmap width height bytes)        bytes: a string, one ink per pixel
+ *   bits    #(:bits width height bytes)          bytes: one bit per pixel, rows
+ *           of (width+7)/8 bytes, the high bit leftmost: ink 255 or 0
  *   font    #(:font name line-height baseline raster x-offsets widths)
- *           raster: a bitmap holding all glyphs side by side;
+ *           raster: all glyphs side by side, as bits (or as a bitmap);
  *           x-offsets, widths: 128-element vectors indexed by character code
  *
  * The screen is named by the keyword :SCREEN wherever a bitmap is accepted.
@@ -151,6 +153,73 @@ static int glyph_at(obj table, int code, fixnum_t *out)
     return 1;
 }
 
+/* A bit raster, #(:bits width height bytes), into *W, *H and *P. */
+static int bits_raster(obj x, int *w, int *h, const uint8_t **p)
+{
+    if (!(VECTORP(x) && VEC_LEN(x) >= 4 && sym_named(VEC_REF(x, 0), ":BITS")
+          && FIXNUMP(VEC_REF(x, 1)) && FIXNUMP(VEC_REF(x, 2)) && BSTRINGP(VEC_REF(x, 3))))
+        return 0;
+    fixnum_t bw = FIX(VEC_REF(x, 1)), bh = FIX(VEC_REF(x, 2));
+    if (bw < 0 || bh < 0 || STR_LEN(VEC_REF(x, 3)) != ((bw + 7) / 8) * bh) return 0;
+    *w = (int)bw; *h = (int)bh; *p = (const uint8_t *)STR_DATA(VEC_REF(x, 3));
+    return 1;
+}
+
+/* Draw the W x H block at (SX, SY) of a bit raster at (DX, DY): a set bit
+ * is ink 255 and a clear one ink 0, combined by ALU as BLIT would. */
+static void blit_bits(int alu, int w, int h, const uint8_t *bits, int bw, int bh,
+                      int sx, int sy, surf_t *dst, int dx, int dy)
+{
+    int stride = (bw + 7) / 8;
+    if (sx < 0) { w += sx; dx -= sx; sx = 0; }
+    if (sy < 0) { h += sy; dy -= sy; sy = 0; }
+    if (dx < 0) { w += dx; sx -= dx; dx = 0; }
+    if (dy < 0) { h += dy; sy -= dy; dy = 0; }
+    if (sx + w > bw) w = bw - sx;
+    if (sy + h > bh) h = bh - sy;
+    if (dx + w > dst->w) w = dst->w - dx;
+    if (dy + h > dst->h) h = dst->h - dy;
+    for (int y = 0; y < h; y++) {
+        const uint8_t *row = bits + (sy + y) * stride;
+        uint8_t *d = dst->p + (dy + y) * dst->w + dx;
+        for (int x = 0; x < w; x++) {
+            int bx = sx + x;
+            uint8_t ink = (row[bx >> 3] & (0x80 >> (bx & 7))) ? 255 : 0;
+            d[x] = apply_alu(alu, d[x], ink);
+        }
+    }
+    if (dst->screen && w > 0 && h > 0) fb_dirty = 1;
+}
+
+/* (%pack-bits bitmap) => the bitmap as #(:bits width height bytes), a pixel
+ * with any ink a set bit */
+P(gp_pack_bits)
+{
+    (void)n;
+    surf_t s;
+    NEED(surface(a[0], &s) && !s.screen, "Not a bitmap:", a[0]);
+    int w = s.w, h = s.h, stride = (w + 7) / 8;
+    obj bitmap = a[0];
+    PROTECT1(bitmap);
+    obj bytes = alloc_object(HT_STRING, (uint64_t)stride * h, TAG_OBJECT);
+    UNPROTECT(1);
+    surface(bitmap, &s);                        /* the allocation may have moved it */
+    uint8_t *out = (uint8_t *)STR_DATA(bytes);
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+            if (s.p[y * w + x]) out[y * stride + (x >> 3)] |= (uint8_t)(0x80 >> (x & 7));
+    obj key = NIL, v = NIL;
+    PROTECT1(bytes); PROTECT1(key);
+    key = intern_c(":BITS");
+    v = make_vector(4, NIL);
+    UNPROTECT(2);
+    VEC_REF(v, 0) = key;
+    VEC_REF(v, 1) = MAKE_FIX(w);
+    VEC_REF(v, 2) = MAKE_FIX(h);
+    VEC_REF(v, 3) = bytes;
+    return v;
+}
+
 /* (%draw-char font char-or-code x y alu &optional (bitmap :screen)) => width */
 P(gp_draw_char)
 {
@@ -160,7 +229,10 @@ P(gp_draw_char)
     obj xoffs = VEC_REF(font, 5), widths = VEC_REF(font, 6);
     NEED(VECTORP(xoffs) && VECTORP(widths) && VEC_LEN(xoffs) == VEC_LEN(widths), "Bad font:", font);
     surf_t src, dst;
-    NEED(surface(VEC_REF(font, 4), &src), "Bad font raster:", font);
+    int bw = 0, bh = 0;
+    const uint8_t *bits = 0;
+    int packed = bits_raster(VEC_REF(font, 4), &bw, &bh, &bits);
+    NEED(packed || surface(VEC_REF(font, 4), &src), "Bad font raster:", font);
     int code = CHARP(a[1]) ? CHAR_CODE(a[1]) : FIXNUMP(a[1]) ? (int)FIX(a[1]) : -1;
     NEED(code >= 0, "Not a character:", a[1]);
     /* the tables are pages of 256 (world/graphics.lisp); a character the
@@ -176,7 +248,8 @@ P(gp_draw_char)
     if (n > 5) NEED(surface(a[5], &dst), "Not a bitmap:", a[5]);
     else { dst.p = fb; dst.w = SCREEN_W; dst.h = SCREEN_H; dst.screen = 1; }
     int w = (int)w_, xo = (int)xo_;
-    blit(alu, w, src.h, &src, xo, 0, &dst, (int)FIX(a[2]), (int)FIX(a[3]));
+    if (packed) blit_bits(alu, w, bh, bits, bw, bh, xo, 0, &dst, (int)FIX(a[2]), (int)FIX(a[3]));
+    else blit(alu, w, src.h, &src, xo, 0, &dst, (int)FIX(a[2]), (int)FIX(a[3]));
     return MAKE_FIX(w);
 }
 

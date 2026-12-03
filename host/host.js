@@ -14,6 +14,7 @@ const KEY = {
   Enter: 0x110100, Backspace: 0x110101, Tab: 0x110102, Escape: 0x110103,
   F1: 0x110104, F2: 0x110105, F3: 0x110106, F4: 0x110107,
   ArrowLeft: 0x110108, ArrowRight: 0x110109, ArrowUp: 0x11010a, ArrowDown: 0x11010b,
+  PageUp: 0x11010c, PageDown: 0x11010d,
 };
 
 const PUNCT = {

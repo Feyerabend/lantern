@@ -15,7 +15,7 @@
 ;;;
 ;;;   (text-box "x")  (row-box (list a b))  (fraction-box num den)
 ;;;   (power-box base exponent)  (paren-box inner)  (root-box inner)
-;;;   (integral-box integrand variable [lower upper])
+;;;   (integral-box integrand variable [lower upper])  (under-box top bottom)
 ;;;   (draw-box box x baseline bitmap [report])
 
 (defstruct (box (:constructor %make-box))
@@ -118,6 +118,15 @@
                               (list 5 (1+ top) 5 (1- desc))                      ; the stem
                               (list 3 desc 4 desc) (list 2 (1- desc) 2 (1- desc))) ; the foot
                  :object object))))
+
+;; TOP with BOTTOM centred under it, on TOP's baseline: lim over x -> 0
+(defun under-box (top bottom &optional object)
+  (let* ((w (max (box-width top) (box-width bottom)))
+         (down (+ (box-descent top) 1 (box-ascent bottom))))
+    (%make-box :width w :ascent (box-ascent top) :descent (+ down (box-descent bottom))
+               :children (list (list (%quotient (- w (box-width top)) 2) 0 top)
+                               (list (%quotient (- w (box-width bottom)) 2) down bottom))
+               :object object)))
 
 ;; Draw box B with its baseline's left end at X, Y in BITMAP. REPORT, if
 ;; given, is called as (REPORT object x y width height) for every box that

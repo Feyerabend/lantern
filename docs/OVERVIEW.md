@@ -163,7 +163,10 @@ formula: fractions stacked, powers raised, roots and integral signs drawn.
 `%` is the last result, `d1` a line's result by number, `a : 3` gives a
 variable a value and `f(x) := x^3 - x` defines a function. The functions
 are `diff`, `integrate` (indefinite and definite), `expand`, `subst`,
-`taylor`, `solve` (degree 1 and 2) and `float`, and sin, cos, tan, log, exp,
+`taylor`, `solve` (degree 1 and 2), `float`, `ratsimp` (a quotient of
+polynomials in lowest terms), `factor` (polynomials with rational roots and
+integers), `limit` (two-sided or from one side, also at `inf` and `minf`)
+and `plot2d(e, [x, a, b])`, which draws a graph as the result, and sin, cos, tan, log, exp,
 sqrt, atan, asin, acos, sinh, cosh, tanh, abs and `n!` with `%pi`, `%e` and
 `%i`.
 
@@ -180,7 +183,14 @@ The formulas are built from boxes (`world/boxes.lisp`), and every part of
 one is a presentation: Mouse-L on `x^3` in a result puts `x^3` into the
 line being typed, and Mouse-R offers Differentiate, Integrate, Expand and
 Float. From Lisp, `(macsyma-eval "integrate(x*sin(x^2), x)")` gives the
-expression and `macsyma-string` prints one.
+expression and `macsyma-string` prints one. Page Up and Page Down, or m-V
+and c-V, scroll back through the lines.
+
+Macsyma, like Plexi, is a *layered product* (`world/products.lisp`): its
+source is in the world, but it is compiled the first time it is used, by
+`(macsyma)`, the system menu, or any of its functions, so the machine boots
+without it. `(load-product :macsyma)` loads it at once, and a saved world
+keeps it.
 
 ## Keyboard
 
@@ -208,11 +218,11 @@ expression and `macsyma-string` prints one.
 | Compiler | written in Lisp: macro expansion, code generation, assembly | `world/compiler.lisp` |
 | Prelude | macros and list functions | `world/boot.lisp` |
 | Worlds | images of the heap: save, check, load | `image.c` |
-| Graphics microcode | `bitblt`, rectangles, characters from a font raster | `gprims.c` |
+| Graphics microcode | `bitblt`, rectangles, characters from a font raster packed one bit a pixel | `gprims.c` |
 | Screen, input | framebuffer and its colour map, event queue, mouse cursor | `kernel.c`, `fb.c` |
 | Streams | host, Listener and string streams; all printing | `world/streams.lisp` |
 | Printer | `print-object`, `*print-circle*`, the pretty printer | `world/printer.lisp`, `world/pretty.lisp` |
-| Graphics | bitmaps, lines, circles, fonts built from glyph data | `world/graphics.lisp` |
+| Graphics | bitmaps, lines, circles, fonts built from glyph data, and large fonts (10×18) doubled from them | `world/graphics.lisp` |
 | Objects | classes, mixins, generic functions, method combination | `world/objects.lisp` |
 | Processes | lightweight processes, locks; scheduled by the kernel | `world/processes.lisp`, `kernel.c` |
 | Window system | windows, mixins, compositing, mouse, menus, who-line | `world/windows.lisp` |
@@ -364,6 +374,7 @@ A Lisp-2 in the MacLisp / Lisp Machine Lisp tradition, with Common Lisp names:
 | M19 Release: Lantern 1.0, a clean public repository, README, MIT license, CI | done |
 | M20 Colour, and Plexi: a colour map, a neural network editor, `plexi.html`, GitHub Pages | done |
 | M21 Layered products, and Macsyma: `defproduct`, box layout, symbolic mathematics in 2D, `macsyma.html` | done |
+| M22 Products loaded on use; Macsyma's `ratsimp`, `factor`, `limit`, `plot2d` and scrolling; large fonts, and font rasters in bits | done |
 
 ## Building and running
 

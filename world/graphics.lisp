@@ -87,7 +87,8 @@
 ;;; ---- fonts ------------------------------------------------------------------
 ;;;
 ;;; A font is #(:font name line-height baseline raster x-offsets widths):
-;;; all glyphs side by side in one raster bitmap, a line high, and per
+;;; all glyphs side by side in one raster, a line high, packed one bit a
+;;; pixel (#(:bits width height bytes), from %PACK-BITS), and per
 ;;; character where its glyph starts and how far the pen advances. X-OFFSETS
 ;;; and WIDTHS are tables of pages: element (ash code -8) is NIL or a vector
 ;;; of 256, so that a font can have characters from anywhere in Unicode (M15).
@@ -117,14 +118,15 @@
     (setf (aref (aref table p) (logand code 255)) value)))
 
 ;; Build a font from glyph descriptions like those in fonts/5x9.txt.
-;; PROPORTIONAL trims each glyph to its ink; BOLD smears it one pixel right.
+;; PROPORTIONAL trims each glyph to its ink; BOLD smears it one pixel right;
+;; SPACING is the space between glyphs, in pixels.
 ;; A glyph with ink in the column past GLYPH-WIDTH fills its cell, so that
 ;; it joins its neighbours (box drawing); it is never trimmed.
 (defun build-font (name glyph-lines glyph-width glyph-height line-height baseline
-                   &optional proportional bold)
+                   &optional proportional bold (spacing 1))
   (declare (ignore glyph-height))
   (let* ((extra (if bold 1 0))
-         (cell (+ glyph-width 1 extra))
+         (cell (+ glyph-width spacing extra))
          (top (let ((m 0)) (dolist (l glyph-lines) (setq m (max m (char-code (aref l 0))))) m))
          (raster (make-bitmap (* (length glyph-lines) cell) line-height))
          (x-offsets (make-vector (1+ (ash top -8)) nil))
@@ -148,16 +150,67 @@
                (%font-set widths code cell))
               ((and proportional (>= hi lo))
                (%font-set x-offsets code (+ base lo))
-               (%font-set widths code (+ (- hi lo) 2)))
+               (%font-set widths code (+ (- hi lo) 1 spacing)))
               (t
                (%font-set x-offsets code base)
-               (%font-set widths code (if proportional (+ 2 (%quotient glyph-width 2)) cell)))))
+               (%font-set widths code (if proportional (+ 1 spacing (%quotient glyph-width 2)) cell)))))
       (setq k (1+ k)))
-    (vector :font name line-height baseline raster x-offsets widths)))
+    ;; a glyph's ink is all or nothing: one bit a pixel is enough
+    (vector :font name line-height baseline (%pack-bits raster) x-offsets widths)))
 
 (defvar *font-fixed*    (build-font "5x9"         *glyphs-5x9* 5 9 11 7))
 (defvar *font-variable* (build-font "5x9 variable" *glyphs-5x9* 5 9 11 7 t))
 (defvar *font-bold*     (build-font "5x9 bold"    *glyphs-5x9* 5 9 11 7 t t))
+
+;;; ---- the large fonts: the 5x9 glyphs at twice the size ----------------------------
+;;;
+;;; Each glyph is doubled with Scale2x (Andreas Mazzoleni, 2001), which
+;;; doubles a pixel into four but fills a corner where its two neighbours
+;;; there agree, so diagonals come out as diagonals rather than as steps.
+;;; A large font takes about 22 KB (176 KB as it is built, before its
+;;; raster is packed to bits), so each is built the first time it is asked
+;;; for and kept: (large-font), (large-font :bold t), (large-font :fixed t).
+
+;; is there ink at X, Y in ROWS, the strings of a glyph
+(defun glyph-ink-p (rows x y)
+  (and (>= y 0) (< y (length rows)) (>= x 0)
+       (let ((row (nth y rows))) (and (< x (length row)) (eq (aref row x) #\#)))))
+
+;; a line of glyph description, at twice the size; SMOOTH uses Scale2x
+(defun scale-glyph-line (line &optional (smooth t))
+  (let* ((rows (split-string (substring line 2) #\|)) (out nil))
+    (dotimes (y (length rows))
+      (let* ((w (length (nth y rows)))
+             (r0 (make-string (* 2 w) :initial-element #\.))
+             (r1 (make-string (* 2 w) :initial-element #\.)))
+        (dotimes (x w)
+          (let* ((p (glyph-ink-p rows x y))
+                 (a (glyph-ink-p rows x (1- y))) (d (glyph-ink-p rows x (1+ y)))
+                 (c (glyph-ink-p rows (1- x) y)) (b (glyph-ink-p rows (1+ x) y))
+                 (e0 p) (e1 p) (e2 p) (e3 p))
+            (when (and smooth (not (eq a d)) (not (eq c b)))
+              (setq e0 (if (eq c a) a p) e1 (if (eq a b) b p)
+                    e2 (if (eq d c) c p) e3 (if (eq b d) d p)))
+            (when e0 (setf (aref r0 (* 2 x)) #\#))
+            (when e1 (setf (aref r0 (1+ (* 2 x))) #\#))
+            (when e2 (setf (aref r1 (* 2 x)) #\#))
+            (when e3 (setf (aref r1 (1+ (* 2 x))) #\#))))
+        (push r0 out)
+        (push r1 out)))
+    (let ((s (substring line 0 2)) (sep ""))
+      (dolist (r (nreverse out)) (setq s (string-append s sep r) sep "|"))
+      s)))
+
+(defvar *large-fonts* nil)               ; ((bold . fixed) . font), as they are built
+
+(defun large-font (&key bold fixed)
+  (let ((key (cons (and bold t) (and fixed t))))
+    (or (cdr (assoc key *large-fonts* :test #'equal))
+        (let ((f (build-font (string-append "10x18" (if fixed "" " variable") (if bold " bold" ""))
+                             (mapcar #'scale-glyph-line *glyphs-5x9*)
+                             10 18 22 14 (not fixed) bold 2)))
+          (push (cons key f) *large-fonts*)
+          f))))
 (defvar *default-font* *font-fixed*)
 
 (defun char-width (char &optional (font *default-font*))

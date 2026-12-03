@@ -44,6 +44,8 @@
 (defconstant key-right #x110109)
 (defconstant key-up #x11010A)
 (defconstant key-down #x11010B)
+(defconstant key-page-up #x11010C)
+(defconstant key-page-down #x11010D)
 
 ;; a key that types a character
 (defun typed-char-p (code) (and (< code #x110000) (graphic-char-p (code-char code))))
@@ -58,7 +60,8 @@
   (let ((names (list (cons key-return "Return") (cons key-rubout "Rubout") (cons key-tab "Tab")
                      (cons key-altmode "Altmode") (cons key-abort "Abort") (cons key-select "Select")
                      (cons key-resume "Resume") (cons key-help "Help") (cons key-left "Left")
-                     (cons key-right "Right") (cons key-up "Up") (cons key-down "Down") (cons 32 "Space"))))
+                     (cons key-right "Right") (cons key-up "Up") (cons key-down "Down")
+                     (cons key-page-up "Page Up") (cons key-page-down "Page Down") (cons 32 "Space"))))
     (string-append (if (/= 0 (logand mods mod-control)) "c-" "")
                    (if (/= 0 (logand mods mod-meta)) "m-" "")
                    (if (/= 0 (logand mods mod-super)) "s-" "")
@@ -348,6 +351,8 @@
       (bitblt alu-seta (window-width w) (min (window-height w) (- h (window-y w)))
               (window-bitmap w) 0 0 :screen (window-x w) (window-y w)))
     (draw-blinker)
+    ;; a window's process may have redrawn it under a mouse that has not moved
+    (setq *highlight* (find-highlight))
     (when *highlight* (draw-highlight))
     (when *drag* (draw-drag-outline))
     (when *menu* (draw-menu))

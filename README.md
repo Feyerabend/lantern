@@ -111,18 +111,24 @@ fractions stacked, powers raised, roots and integral signs drawn.
 | `integrate(e, x)`, `integrate(e, x, a, b)` | the integral, or the definite integral, by a table, substitution and integration by parts, after Moses' SIN (1967); what it cannot do it leaves as an integral |
 | `expand(e)`, `subst(new, old, e)`, `float(e)` | multiply out, substitute, work out as a float |
 | `taylor(e, x, a, n)`, `solve(eq, x)` | the Taylor polynomial, the roots of an equation of degree 1 or 2 |
+| `ratsimp(e)`, `factor(e)` | a quotient of polynomials in lowest terms; a polynomial or a number in factors |
+| `limit(e, x, a)`, `limit(e, x, a, plus)` | the limit, from both sides or one, also at `inf` and `minf` |
+| `plot2d(e, [x, a, b])` | a graph of `e`, drawn in the window as a result |
 
 `%` is the last result and `d3` the result of line 3; `a : 3` gives `a` a
 value and `f(x) := x^3 - x` defines a function. Numbers are exact: `1/3 +
 1/6` is `1/2` and `sqrt(8)` is `2 sqrt(2)`. Every part of a result is a
 presentation: Mouse-L on it puts it into the line being typed, Mouse-R
 offers to differentiate, integrate, expand it or work it out as a float.
+Page Up and Page Down (or m-V and c-V) scroll back through the lines.
 
 Run Macsyma: [https://feyerabend.github.io/lantern/macsyma.html](https://feyerabend.github.io/lantern/macsyma.html).
 
 Plexi and Macsyma are Lantern's first *layered products*, as Symbolics
-called the programs it sold to run on Genera. [PRODUCTS.md](PRODUCTS.md)
-is the plan for the others.
+called the programs it sold to run on Genera. A product is loaded the first
+time it is used, so the machine boots without them; `(load-product
+:macsyma)` loads one at once. [PRODUCTS.md](PRODUCTS.md) is the plan for
+the others.
 
 ## Building
 
@@ -166,7 +172,7 @@ Run Plexi, in colour: [https://feyerabend.github.io/lantern/plexi.html](https://
 | Folder | Description |
 |---|---|
 | `kernel/` | the C kernel: memory, garbage collector, reader, printer, interpreter, VM, graphics, files |
-| `world/` | the Lisp world, loaded in order at boot: compiler, objects, Common Lisp, windows, tools, and the products (Plexi, Macsyma) |
+| `world/` | the Lisp world, loaded in order at boot: compiler, objects, Common Lisp, windows and tools; the products (Plexi, Macsyma) are loaded when first used |
 | `host/` | the browser side (`host.js`, `index.html`) and the native REPL |
 | `fonts/` | the bitmap font, as text |
 | `tests/` | the Lisp test suites and the screen tests |

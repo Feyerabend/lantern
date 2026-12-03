@@ -161,10 +161,10 @@
     (let ((on-disk (if (%file-server-p) (ignore-errors (world-files-on-host)) nil))
           (name nil) (lines nil))
       (dolist (l (split-lines (%world-source)))
-        (if (and (> (length l) 9) (string= (substring l 0 9) ";;;; FILE"))
+        (if (and (> (length l) 9) (string= (substring l 0 9) ";;;; FILE"))      ; ";;;; PRODUCTS" is in no file
             (progn (when name (load-world-file name (nreverse lines) on-disk))
                    (setq name (substring l 10) lines nil))
-            (push l lines)))
+            (unless (string= l ";;;; PRODUCTS") (push l lines))))
       (when name
         (when (and lines (string= (car lines) "")) (pop lines))
         (load-world-file name (nreverse lines) on-disk))

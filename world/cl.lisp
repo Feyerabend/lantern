@@ -518,6 +518,8 @@
     result))
 
 (defun butlast (list &optional (n 1)) (subseq list 0 (max 0 (- (length list) n))))
+(defun make-list (n &key initial-element)
+  (let ((r nil)) (dotimes (i n) (push initial-element r)) r))
 (defun nbutlast (list &optional (n 1)) (butlast list n))
 
 (defun %test (test test-not key)

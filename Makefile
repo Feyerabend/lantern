@@ -36,7 +36,7 @@ LDLIBS        = -lm          # the native build's sqrt, sin ...: macOS links the
 WASM_LDFLAGS = --no-entry --initial-memory=100663296 --max-memory=268435456 -z stack-size=1048576
 
 WASM_OBJ = $(patsubst kernel/%.c,build/wasm/%.o,$(KERNEL_SRC))
-TESTS    = tests/lisp/check.lisp tests/lisp/core.lisp tests/lisp/control.lisp tests/lisp/objects.lisp tests/lisp/gc.lisp tests/lisp/debugger.lisp tests/lisp/cl.lisp tests/lisp/cl2.lisp tests/lisp/cl3.lisp tests/lisp/cl4.lisp tests/lisp/cl5.lisp tests/lisp/cl6.lisp tests/lisp/cl7.lisp tests/lisp/cl8.lisp tests/lisp/macsyma.lisp
+TESTS    = tests/lisp/check.lisp tests/lisp/core.lisp tests/lisp/control.lisp tests/lisp/objects.lisp tests/lisp/gc.lisp tests/lisp/debugger.lisp tests/lisp/cl.lisp tests/lisp/cl2.lisp tests/lisp/cl3.lisp tests/lisp/cl4.lisp tests/lisp/cl5.lisp tests/lisp/cl6.lisp tests/lisp/cl7.lisp tests/lisp/cl8.lisp tests/lisp/macsyma.lisp tests/lisp/fonts.lisp
 # the neural networks compute with floats by the million: not under --gc-every
 SLOW_TESTS = tests/lisp/plexi.lisp
 ERRORS_EXPECTED = 16
@@ -72,15 +72,19 @@ build/font5x9.h: fonts/5x9.txt tools/mkfont.py
 WORLD = world/boot.lisp world/compiler.lisp world/streams.lisp world/objects.lisp world/processes.lisp \
         world/conditions.lisp world/cl.lisp world/packages.lisp world/cl2.lisp world/signals.lisp world/printer.lisp world/pretty.lisp world/reader.lisp world/cl3.lisp world/cl4.lisp build/font_5x9.lisp world/graphics.lisp world/windows.lisp \
         world/listener.lisp world/presentations.lisp world/debugger.lisp world/editor.lisp world/peek.lisp world/demo.lisp \
-        world/color.lisp world/products.lisp world/plexi.lisp world/boxes.lisp world/macsyma.lisp
+        world/color.lisp world/boxes.lisp world/products.lisp
+
+# The layered products (world/products.lisp, PRODUCTS.md): in the world's
+# source after the files above, but compiled only when first used
+PRODUCTS = world/plexi.lisp world/macsyma.lisp
 
 build/font_5x9.lisp: fonts/5x9.txt tools/mkfont.py
 	@mkdir -p build
 	$(PYTHON) -I tools/mkfont.py $< $@ '*glyphs-5x9*' 5 9
 
-build/boot_lisp.h: $(WORLD) tools/embed.py tools/catworld.py
+build/boot_lisp.h: $(WORLD) $(PRODUCTS) tools/embed.py tools/catworld.py
 	@mkdir -p build
-	$(PYTHON) -I tools/catworld.py $(WORLD) > build/world.lisp
+	$(PYTHON) -I tools/catworld.py $(WORLD) --products $(PRODUCTS) > build/world.lisp
 	$(PYTHON) -I tools/embed.py build/world.lisp $@ boot_lisp
 
 build/wasm/%.o: kernel/%.c $(HEADERS)
@@ -141,7 +145,7 @@ test: build/lisp build/lisp-asan build/shot
 	rm -rf build/shot-src && mkdir -p build/shot-src && cp world/*.lisp build/shot-src/
 	./build/shot build/shot.ppm build/shot-src
 	@echo "== M9: a world built from the files the editor saved has the change"
-	$(PYTHON) -I tools/catworld.py $(subst world/,build/shot-src/,$(WORLD)) > build/shot-src/world.lisp
+	$(PYTHON) -I tools/catworld.py $(subst world/,build/shot-src/,$(WORLD)) --products $(subst world/,build/shot-src/,$(PRODUCTS)) > build/shot-src/world.lisp
 	$(PYTHON) -I tools/embed.py build/shot-src/world.lisp build/shot-src/boot_lisp.h boot_lisp
 	$(CLANG) -std=c11 -D_DEFAULT_SOURCE -O1 -Ikernel -Ibuild/shot-src -Ibuild host/native_repl.c $(LISP_SRC) -o build/shot-src/lisp $(LDLIBS)
 	./build/shot-src/lisp tests/lisp/check.lisp tests/lisp/rebuilt.lisp

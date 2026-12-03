@@ -1,6 +1,7 @@
 ;;; plexi.lisp — tests for the colour inks (world/color.lisp) and the neural
 ;;; networks of Plexi (world/plexi.lisp).
 
+(load-product :plexi)                                   ; products.lisp: compiled on first use
 (setq *random-state* 19890101)
 
 ;;; colour inks

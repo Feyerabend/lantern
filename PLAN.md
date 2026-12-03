@@ -1069,6 +1069,43 @@ the preface in [docs/PREFACE.md](docs/PREFACE.md), into the manual,
     back, Taylor, solving, errors, boxes) runs with the other suites, also
     under the sanitizers. The screen tests open Macsyma, type a line into it
     and click a part of the result.
+- **M22 — done (2026-12-03).** Products loaded when they are first used, and
+  more Macsyma.
+  - **Loading on use** (`world/products.lisp`): the product files come after
+    a line `;;;; PRODUCTS` in the world's source (`tools/catworld.py
+    --products`), and the kernel stops loading there at boot. `defproduct`
+    takes `:file` and `:autoload`; until the product is loaded, its start
+    and edition functions and those named in `:autoload` are stubs that
+    load it and call the real one, as the Lisp Machines' autoload did.
+    `(load-product :plexi)` loads at once, reading the file's text from
+    `(%world-source)` a line at a time (the reader takes at most 64K
+    characters at once). The world boots at 280k words live (was 339k);
+    Macsyma loads in about 0.1 s natively.
+  - **Macsyma:** polynomials in one or more variables (division, gcd),
+    `ratsimp`, `factor` (rational roots, repeated factors, integers),
+    `limit` (two-sided, one-sided, at `inf` and `minf`, quotients and
+    0·∞ forms; `log(0)` is now an error) and `plot2d`, whose graph is a box
+    drawn as the result. Page Up and Page Down (m-V, c-V) scroll the window
+    back, no further than its first line.
+  - **The machine:** `make-list`; Page Up and Page Down keys
+    (`key-page-up`, `key-page-down`); the presentation under the mouse is
+    found again whenever the screen is composed, so it follows a window
+    that redraws itself under a mouse that has not moved.
+  - **Fonts:** large fonts, 10×18, are the 5×9 glyphs doubled with Scale2x,
+    which fills the corners of diagonals so that they are not staircases:
+    `(large-font)`, `(large-font :bold t)`, `(large-font :fixed t)`. Each is
+    built the first time it is asked for. `build-font` takes the spacing
+    between glyphs (2 for the large fonts, so text is exactly twice as
+    wide). Font rasters are packed one bit a pixel now (`%pack-bits`, a
+    raster `#(:bits width height bytes)`), as the CADR kept its fonts,
+    instead of an ink byte a pixel like other bitmaps: the world boots at
+    269k words live (was 280k), and a large font costs 9k words, 19 KB of
+    it the raster. Text is drawn exactly as before.
+  - **Tests:** `tests/lisp/fonts.lisp` (22 checks: doubling, Scale2x, the
+    packing, the large fonts' widths and ink). `tests/lisp/macsyma.lisp`
+    (155 checks) also checks loading on
+    use, `ratsimp`, `factor`, limits, plots and scrolling. The screen test
+    waits for Plexi to load and draw before it clicks Train.
 
 ## Vision
 
@@ -1394,6 +1431,15 @@ Lantern is 1.0:
   first lines worked out; a line typed into it is read, worked out and
   drawn in 2D; a click on a part of a result uses it; the integrals in
   `tests/lisp/macsyma.lisp` differentiate back to their integrands.
+
+### M22 — Products loaded on use, and more Macsyma (done)
+- Product files kept as text in the world and compiled the first time the
+  product is used; autoload stubs for their entry points.
+- Macsyma: `ratsimp`, `factor`, `limit`, `plot2d`, and scrolling back.
+- Large fonts (10×18, bold, fixed) for the Document Examiner; font rasters
+  packed one bit a pixel.
+- **Done when:** the machine boots without the products, `(macsyma)` and
+  `(plexi)` load them on first use, and the tests pass as before.
 
 ## Repository layout (proposed)
 
