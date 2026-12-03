@@ -91,7 +91,7 @@
 (defvar *window-count* 0)
 (defvar *desktop-ink* nil)          ; the desktop's colour (color.lisp); NIL: grey dots
 (defvar *label-ink* 255)            ; the selected window's title bar
-(defvar *edition* nil)              ; :PLEXI when the page is Plexi (the kernel sets it)
+(defvar *edition* nil)              ; :PLEXI when the page is Plexi's edition (the kernel sets it)
 
 (defconstant label-height 15)
 (defconstant doc-height 15)
@@ -451,9 +451,9 @@
    (list (cons "Select next window" (lambda (w) (select-next-window)))
          (cons "Demo windows" (lambda (w) (demo)))
          (cons "Stop demo windows" (lambda (w) (stop-demo)))
-         (cons "Graphics demo" (lambda (w) (graphics-demo)))
-         (cons "Plexi neural networks" (lambda (w) (plexi)))
-         (if (eq *color-scheme* :color)
+         (cons "Graphics demo" (lambda (w) (graphics-demo))))
+   (product-menu-items)                       ; products.lisp: Plexi, Macsyma ...
+   (list (if (eq *color-scheme* :color)
              (cons "Black and white screen" (lambda (w) (set-color-scheme :mono)))
              (cons "Colour screen" (lambda (w) (set-color-scheme :color)))))))
 
@@ -577,7 +577,7 @@
   (setq *background* nil *menu* nil *drag* nil)
   (when (null *windows*)
     (make-listener-window)
-    (when (eq *edition* :plexi) (plexi-edition)))
+    (start-edition *edition*))                ; products.lisp: plexi.html opens Plexi
   (maintain-windows)
   (update-doc)
   (window-changed)

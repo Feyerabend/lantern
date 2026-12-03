@@ -6,9 +6,10 @@
 #   make stress   collect every 10 allocations and verify the heap (slow)
 #   make serve    serve build/web/ on http://localhost:8742/, and world/*.lisp to the editor
 #                 (build/web/lisp.html is the whole machine in one file: open it from disk;
-#                 build/web/plexi.html is the Plexi edition, in colour, the same way)
+#                 build/web/plexi.html is the Plexi edition, in colour, the same way, and
+#                 build/web/macsyma.html the Macsyma edition)
 #   make pdf      docs/A-Lisp-Machine-in-the-Browser.pdf from docs/*.md (needs Tectonic)
-#   make docs/lantern.png   the README's screenshot (and docs/plexi.png, Plexi's)
+#   make docs/lantern.png   the README's screenshot (and docs/plexi.png, docs/macsyma.png)
 #   make clean
 
 CLANG   ?= clang
@@ -30,12 +31,12 @@ NATIVE_CFLAGS = $(CFLAGS) -O1 -g -fsanitize=address,undefined
 REPL_CFLAGS   = $(CFLAGS) -O2 -g
 LDLIBS        = -lm          # the native build's sqrt, sin ...: macOS links them anyway, Linux needs this
 
-# 64 MiB of linear memory: two 8 MiB semispaces, the 2 MiB Lisp stack,
+# 96 MiB of linear memory: two 16 MiB semispaces, the 2 MiB Lisp stack,
 # framebuffer + RGBA buffer for up to 2560x1600 (~20 MiB), a 1 MiB C stack.
-WASM_LDFLAGS = --no-entry --initial-memory=67108864 --max-memory=268435456 -z stack-size=1048576
+WASM_LDFLAGS = --no-entry --initial-memory=100663296 --max-memory=268435456 -z stack-size=1048576
 
 WASM_OBJ = $(patsubst kernel/%.c,build/wasm/%.o,$(KERNEL_SRC))
-TESTS    = tests/lisp/check.lisp tests/lisp/core.lisp tests/lisp/control.lisp tests/lisp/objects.lisp tests/lisp/gc.lisp tests/lisp/debugger.lisp tests/lisp/cl.lisp tests/lisp/cl2.lisp tests/lisp/cl3.lisp tests/lisp/cl4.lisp tests/lisp/cl5.lisp tests/lisp/cl6.lisp tests/lisp/cl7.lisp tests/lisp/cl8.lisp
+TESTS    = tests/lisp/check.lisp tests/lisp/core.lisp tests/lisp/control.lisp tests/lisp/objects.lisp tests/lisp/gc.lisp tests/lisp/debugger.lisp tests/lisp/cl.lisp tests/lisp/cl2.lisp tests/lisp/cl3.lisp tests/lisp/cl4.lisp tests/lisp/cl5.lisp tests/lisp/cl6.lisp tests/lisp/cl7.lisp tests/lisp/cl8.lisp tests/lisp/macsyma.lisp
 # the neural networks compute with floats by the million: not under --gc-every
 SLOW_TESTS = tests/lisp/plexi.lisp
 ERRORS_EXPECTED = 16
@@ -44,7 +45,7 @@ ERRORS_EXPECTED = 16
 
 all: web
 
-web: build/web/kernel.wasm build/web/index.html build/web/host.js build/web/lisp.html build/web/plexi.html
+web: build/web/kernel.wasm build/web/index.html build/web/host.js build/web/lisp.html build/web/plexi.html build/web/macsyma.html
 
 # the whole machine as one file, for opening from disk or any plain web host
 build/web/lisp.html: build/web/kernel.wasm host/index.html host/host.js tools/single.py
@@ -53,6 +54,10 @@ build/web/lisp.html: build/web/kernel.wasm host/index.html host/host.js tools/si
 # the Plexi edition: the same machine, in colour, with the neural network editor open
 build/web/plexi.html: build/web/kernel.wasm host/index.html host/host.js tools/single.py
 	$(PYTHON) -I tools/single.py host/index.html host/host.js build/web/kernel.wasm plexi Plexi > $@
+
+# the Macsyma edition: the machine with a Macsyma window open (PRODUCTS.md)
+build/web/macsyma.html: build/web/kernel.wasm host/index.html host/host.js tools/single.py
+	$(PYTHON) -I tools/single.py host/index.html host/host.js build/web/kernel.wasm macsyma Macsyma > $@
 
 lisp: build/lisp
 
@@ -67,7 +72,7 @@ build/font5x9.h: fonts/5x9.txt tools/mkfont.py
 WORLD = world/boot.lisp world/compiler.lisp world/streams.lisp world/objects.lisp world/processes.lisp \
         world/conditions.lisp world/cl.lisp world/packages.lisp world/cl2.lisp world/signals.lisp world/printer.lisp world/pretty.lisp world/reader.lisp world/cl3.lisp world/cl4.lisp build/font_5x9.lisp world/graphics.lisp world/windows.lisp \
         world/listener.lisp world/presentations.lisp world/debugger.lisp world/editor.lisp world/peek.lisp world/demo.lisp \
-        world/color.lisp world/plexi.lisp
+        world/color.lisp world/products.lisp world/plexi.lisp world/boxes.lisp world/macsyma.lisp
 
 build/font_5x9.lisp: fonts/5x9.txt tools/mkfont.py
 	@mkdir -p build
@@ -105,7 +110,8 @@ test: build/lisp build/lisp-asan build/shot
 	@echo "== same, with address/UB sanitizers"
 	./build/lisp-asan $(TESTS) $(SLOW_TESTS)
 	@echo "== small heap (many collections)"
-	./build/lisp --stats --heap 385000 tests/lisp/check.lisp tests/lisp/gc.lisp
+	@# just above what the world itself needs, which grows with each product (PRODUCTS.md)
+	./build/lisp --stats --heap 430000 tests/lisp/check.lisp tests/lisp/gc.lisp
 	@echo "== GC stress: collect every 100 allocations, verifying the heap each time"
 	./build/lisp --stats --gc-verify --gc-every 100 tests/lisp/check.lisp tests/lisp/core.lisp tests/lisp/control.lisp
 	@echo "== errors are reported and the system stays usable"
@@ -178,6 +184,14 @@ docs/plexi.png: build/screenshot tools/ppm2png.py
 	@mkdir -p build/docs
 	./build/screenshot build/docs/plexi.ppm 840 520 2 $(PLEXI_FORMS) > /dev/null
 	$(PYTHON) -I tools/ppm2png.py build/docs/plexi.ppm $@
+
+# Macsyma's picture: the edition's lines, and one more typed into the window
+MACSYMA_FORMS = '(macsyma-edition)' 'solve(x^2 - 5*x + 6 = 0, x);'
+
+docs/macsyma.png: build/screenshot tools/ppm2png.py
+	@mkdir -p build/docs
+	./build/screenshot build/docs/macsyma.ppm 760 500 2 $(MACSYMA_FORMS) > /dev/null
+	$(PYTHON) -I tools/ppm2png.py build/docs/macsyma.ppm $@
 
 build/docs/overview.tex: docs/OVERVIEW.md tools/md2tex.py
 	@mkdir -p build/docs

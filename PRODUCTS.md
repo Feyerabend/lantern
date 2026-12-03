@@ -1,0 +1,181 @@
+# PRODUCTS — the layered products
+
+Symbolics sold Genera, and on top of it a line of *layered products*:
+Macsyma, Plexi, Joshua, Statice, S-Graphics, the Document Examiner and
+others. Each was a program of its own, bought separately, and each ran in
+the same world as everything else and used its windows, presentations and
+objects.
+
+Lantern follows the same plan. There is one machine (`kernel/`, `world/`,
+`host/`) and the products are built on top of it. They stay in this
+repository, so each one gets every fix to the kernel, the compiler and the
+window system, and each one pushes on the part of the machine it needs most.
+Plexi is the first of them (M20 in [PLAN.md](PLAN.md)). This file is the
+plan for the rest.
+
+Each product is a reconstruction in Lisp. It is not the original program.
+Its file starts with a header that names the original, says when it was
+sold and by whom, and gives the sources it follows, as `world/plexi.lisp`
+does.
+
+## The products
+
+| Product | After | What Lantern's will do |
+|---|---|---|
+| Plexi (done) | Symbolics, 1989 | Neural networks drawn as layers of cells, learning live, in colour. |
+| Macsyma (done) | MIT, then Symbolics from 1982 | Symbolic mathematics: differentiation, simplification and the integration of simple expressions, with the results drawn as 2D formulas made of presentations. |
+| Document Examiner | Symbolics Genera, about 1985 | A hypertext reader for Lantern's own documentation, where every link is a presentation, with bookmarks and a history. |
+| KEE | IntelliCorp, 1983 | An expert system shell: a knowledge base of frames on CLOS, rules, and instruments (gauges, dials, sliders) tied to slots. |
+| S-Paint | Symbolics Graphics Division, mid 1980s | A paint program for the colour screen, with palettes and brushes. |
+| S-Geometry | Symbolics Graphics Division, mid 1980s | A small 3D wireframe modeller: objects that can be turned and moved with the mouse. |
+| AM / Eurisko | Douglas Lenat, 1976 and about 1981 | A discovery program that works its way from sets to numbers, divisors and primes, with its agenda of tasks shown live. |
+| Notebook | Mathematica, 1988 | Documents of cells in which code, results, formulas and graphics sit together; a Listener that can be edited and saved. |
+
+## What they have in common
+
+Most of the products need the same few things. Each of these is built once,
+with the first product that needs it, and becomes part of the machine:
+
+- **Products themselves (done, M21).** `world/products.lisp`:
+  `(defproduct :macsyma :title "Macsyma" :menu "Macsyma symbolic
+  mathematics" :start macsyma :edition macsyma-edition)` gives the product
+  its system-menu line and makes it an edition, with a saved world of its
+  own in the browser. The kernel takes the edition by name, so a new
+  edition needs only its `defproduct` and its page in the Makefile.
+- **Loading a product when it is used (not yet).** Every file in `WORLD` is
+  compiled at every boot. Macsyma made the world 35k words larger, and the
+  semispaces had to grow from 8 to 16 MiB to leave the screen tests room.
+  With seven products the boot and the heap both grow, so a product's file
+  is to be loaded the first time it is opened, or at boot only in its own
+  edition. That needs the product sources kept in the kernel as text and
+  compiled on demand, since the single-file pages have no files to load.
+- **Box layout (done, M21).** `world/boxes.lisp`: formulas (Macsyma), pages
+  of text (the Document Examiner) and cells (the Notebook) are all nested
+  boxes with a width, an ascent and a descent, and a box can carry an
+  object, so each part of what is drawn stays tied to it.
+- **Instruments.** Gauges, dials, sliders and strip charts that are tied to
+  a value and follow it. Built with KEE, then used in Plexi (rate and noise as
+  sliders), in S-Paint (brush size) and in the Notebook. Plexi's strip chart
+  is the start of it.
+- **Fonts.** There is only the 5×9 bitmap font. It is enough for Macsyma.
+  The Document Examiner and the Notebook need a larger font and a bold one.
+  Built before the Document Examiner.
+
+## The order
+
+1. **Macsyma (done).** It brought in `defproduct` and box layout. Loading
+   on use is still to come, before the products grow many more.
+2. **Document Examiner.** Small once box layout exists. It also documents
+   the products that come after it.
+3. **KEE.** Brings in instruments, which then go back into Plexi.
+4. **S-Paint, then S-Geometry.** They depend on little but the colour
+   screen and can be done at any point.
+5. **AM / Eurisko.** Depends on nothing new, but is the hardest to bound.
+6. **Notebook.** Last, because it brings together the others: Macsyma's
+   formulas, plots, the Document Examiner's text and KEE's instruments.
+
+Each product has its own test file in `tests/lisp/`, its own screen test and
+picture in `docs/`, a section in the README and, where it says something
+about the original machines, a part in [docs/LISP-MACHINES.md](docs/LISP-MACHINES.md).
+
+## Macsyma (done, M21)
+
+`world/macsyma.lisp`, `(macsyma)`, and `macsyma.html`. What was planned is
+below; all of it was built, with `taylor`, `solve` (degree 1 and 2), `subst`
+and `float` besides. The reader takes Macsyma's infix language from the
+start, not Lisp forms.
+
+Lisp suits this well. Expressions are lists, and the machine already has
+exact arithmetic: bignums and ratios, so `1/3 + 1/6` is `1/2`, not `0.5`.
+
+- **Expressions.** Lisp forms to start with: `(+ (* 3 (expt x 2)) (sin x))`.
+  Later a reader for Macsyma's infix language: `diff(x^2*sin(x), x);`.
+- **Simplification.** A canonical form for sums and products (collect like
+  terms, combine powers, fold constants, order the terms), then rules on
+  top of it.
+- **Differentiation.** The usual rules, through the simplifier.
+- **Integration.** Linearity, polynomials, a table of standard forms, and
+  integration by substitution where the derivative of the inner function is
+  a factor, roughly the first stage of Moses' SIN. That covers most of the
+  examples from the period.
+- **Display.** Results in 2D: fractions stacked, exponents raised, roots
+  drawn. Every subexpression is a presentation, so a click on a term can
+  simplify it, differentiate it or open it in the Inspector.
+- **Lines.** Inputs and results are numbered, `(c1)` and `(d1)`, as in
+  Macsyma, and `%` and `d1` refer back to them.
+- **Done when:** the Macsyma edition boots into a Macsyma Listener, the
+  derivative and the integral of a set of test expressions come out right
+  and simplified, and the results are drawn as 2D formulas whose parts can
+  be clicked. `tests/lisp/macsyma.lisp` checks the algebra, and a screen test
+  the drawing.
+
+## Document Examiner
+
+- The documents are `docs/*.md`, turned at build time into Lisp records:
+  sections, paragraphs, code, tables and links.
+- A reader window with a list of topics, the page, bookmarks and a history
+  that can be gone back through. Each link and each mention of a Lisp name
+  is a presentation: a click on `defun` goes to its documentation, and a
+  click on a function goes to its source in Zmacs.
+- Searching the titles and the text.
+
+## KEE
+
+- Frames as CLOS classes and instances: slots with facets (value, default,
+  type, how the value is computed when asked for it), and inheritance.
+- Rules forward and backward over the slots, with a record of why each
+  value was concluded.
+- Instruments: a gauge, a dial, a slider, a strip chart, a lamp. Each is
+  tied to a slot, shows its value as it changes, and a slider sets it.
+- An example knowledge base of the period, with its instruments on a panel.
+
+## S-Paint and S-Geometry
+
+- S-Paint: a canvas on the colour screen, a palette from `*color-map*`,
+  brushes of several shapes and sizes, lines, rectangles, fill, an eraser,
+  and pictures saved as files.
+- S-Geometry: points and edges in 3D, transforms, perspective, and a
+  wireframe that turns with the mouse. A few solids to start from (cube,
+  pyramid, torus) and objects built in Lisp.
+
+## AM / Eurisko
+
+- Concepts as frames with examples, definitions, generalisations and
+  specialisations, and a worth.
+- Heuristics as rules that propose new concepts and tasks, and an agenda
+  ordered by worth.
+- A run that starts from sets and lists and reaches numbers, addition,
+  multiplication, divisors and the primes, as AM's did. The agenda and each
+  new concept are shown in a window as the run goes. It ties in with the
+  prime finder in `(demo)`.
+- The README says plainly what it is: a small reconstruction of AM's
+  number-theory run. Lenat's own results have been questioned since, and the
+  write-up says so.
+
+## Notebook
+
+- A document of cells. An input cell is edited as in Zmacs; its output is
+  text, a 2D formula, a plot or an instrument.
+- Evaluating a cell evaluates it in the world, as the Listener does, and
+  the output is kept with the cell.
+- Notebooks are saved as files and opened again.
+- Plots of functions, with Macsyma's expressions as the input.
+
+## Sources
+
+- Macsyma: W. A. Martin and R. J. Fateman, *The MACSYMA System*, 1971;
+  J. Moses, *Symbolic Integration*, MIT thesis, 1967; J. Moses, *Algebraic
+  Simplification: A Guide for the Perplexed*, 1971.
+- Document Examiner: J. H. Walker, *Document Examiner: Delivery Interface for
+  Hypertext Documents*, Hypertext '87.
+- KEE: R. Fikes and T. Kehler, *The Role of Frame-Based Representation in
+  Reasoning*, CACM, 1985.
+- AM and Eurisko: D. B. Lenat, *AM: An Artificial Intelligence Approach to
+  Discovery in Mathematics as Heuristic Search*, Stanford thesis, 1976;
+  D. B. Lenat, *EURISKO: A Program That Learns New Heuristics and Domain
+  Concepts*, Artificial Intelligence 21, 1983; G. D. Ritchie and F. K. Hanna,
+  *AM: A Case Study in AI Methodology*, Artificial Intelligence 23, 1984.
+- Mathematica: S. Wolfram, *Mathematica: A System for Doing Mathematics by
+  Computer*, 1988.
+- Symbolics brochures and manuals, including those for S-Paint, S-Geometry
+  and the Document Examiner: https://www.bitsavers.org/pdf/symbolics/

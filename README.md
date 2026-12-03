@@ -91,6 +91,39 @@ Machines' colour screens did. `(color-ink r g b)` and `(ink :orange)` give a
 program an ink, and each colour gets the free ink closest to its own
 darkness. So a colour picture still reads on the black-and-white screen.
 
+## Macsyma
+
+Macsyma was the algebra system of Project MAC at MIT, and from 1982
+Symbolics sold it for its Lisp Machines; Maple and Mathematica came after
+it. Lantern has a small one. `build/web/macsyma.html` starts with a Macsyma
+window open, and in the other editions `(macsyma)` or "Macsyma symbolic
+mathematics" in the system menu opens one.
+
+![Macsyma: derivatives, integrals, a Taylor polynomial and the roots of a quadratic, drawn in 2D](docs/macsyma.png)
+
+Lines are typed in Macsyma's language and numbered as Macsyma numbered them,
+`(c1)` for the input and `(d1)` for the result, which is drawn as a formula:
+fractions stacked, powers raised, roots and integral signs drawn.
+
+| Function | Description |
+|----------|-------------|
+| `diff(e, x)`, `diff(e, x, n)` | the derivative, or the n-th |
+| `integrate(e, x)`, `integrate(e, x, a, b)` | the integral, or the definite integral, by a table, substitution and integration by parts, after Moses' SIN (1967); what it cannot do it leaves as an integral |
+| `expand(e)`, `subst(new, old, e)`, `float(e)` | multiply out, substitute, work out as a float |
+| `taylor(e, x, a, n)`, `solve(eq, x)` | the Taylor polynomial, the roots of an equation of degree 1 or 2 |
+
+`%` is the last result and `d3` the result of line 3; `a : 3` gives `a` a
+value and `f(x) := x^3 - x` defines a function. Numbers are exact: `1/3 +
+1/6` is `1/2` and `sqrt(8)` is `2 sqrt(2)`. Every part of a result is a
+presentation: Mouse-L on it puts it into the line being typed, Mouse-R
+offers to differentiate, integrate, expand it or work it out as a float.
+
+Run Macsyma: [https://feyerabend.github.io/lantern/macsyma.html](https://feyerabend.github.io/lantern/macsyma.html).
+
+Plexi and Macsyma are Lantern's first *layered products*, as Symbolics
+called the programs it sold to run on Genera. [PRODUCTS.md](PRODUCTS.md)
+is the plan for the others.
+
 ## Building
 
 You need clang with the `wasm32` target, `wasm-ld` (from LLVM's lld), and
@@ -125,13 +158,15 @@ Run Plexi, in colour: [https://feyerabend.github.io/lantern/plexi.html](https://
 - [docs/LISP-MACHINES.md](docs/LISP-MACHINES.md): the original machines,
   and how each part of Lantern compares with them.
 - [PLAN.md](PLAN.md): how it was built, milestone by milestone.
+- [PRODUCTS.md](PRODUCTS.md): the layered products: Plexi and Macsyma, and
+  the Document Examiner, KEE and others to come.
 
 ## The source
 
 | Folder | Description |
 |---|---|
 | `kernel/` | the C kernel: memory, garbage collector, reader, printer, interpreter, VM, graphics, files |
-| `world/` | the Lisp world, loaded in order at boot: compiler, objects, Common Lisp, windows, tools |
+| `world/` | the Lisp world, loaded in order at boot: compiler, objects, Common Lisp, windows, tools, and the products (Plexi, Macsyma) |
 | `host/` | the browser side (`host.js`, `index.html`) and the native REPL |
 | `fonts/` | the bitmap font, as text |
 | `tests/` | the Lisp test suites and the screen tests |

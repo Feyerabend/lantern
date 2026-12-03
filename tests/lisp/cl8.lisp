@@ -219,4 +219,9 @@
   (check (input-stream-p in) t))
 (check (map 'list #'char-code (%utf8-encode "é")) '(195 169))
 
+;; a ratio power gives a float, as in CL (it gave the base back)
+(check (expt 4 1/2) 2.0)
+(check (expt 8 -1/3) 0.5)
+(check (expt 2/3 2) 4/9)
+
 (report "cl8")

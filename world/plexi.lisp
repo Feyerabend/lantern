@@ -1019,3 +1019,6 @@
 (defun plexi-edition ()
   (set-color-scheme :color)
   (plexi))
+
+(defproduct :plexi :title "Plexi" :menu "Plexi neural networks"
+            :start plexi :edition plexi-edition)

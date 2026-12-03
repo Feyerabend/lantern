@@ -196,6 +196,7 @@
          (if (and (minusp base) (/= power (%truncate power)))
              (error "EXPT of a negative number to a fractional power (no complex numbers):" base)
              (%float-function 8 base power)))
+        ((not (integerp power)) (expt base (float power)))  ; a ratio power: a float, as in CL
         ((minusp power) (/ 1 (expt base (- power))))       ; a ratio for a rational base (M18)
         (t (let ((result 1))
              (while (> power 0)                       ; by squaring: big powers stay quick

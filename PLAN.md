@@ -1025,6 +1025,50 @@ the preface in [docs/PREFACE.md](docs/PREFACE.md), into the manual,
     map on the screen, open Plexi and click its Train button. The world
     boots about 34k words larger, so the small-heap test runs in 385,000
     words (was 350,000) to keep its margin.
+- **M21 — done (2026-12-03).** Layered products, and Macsyma: symbolic
+  mathematics after the MIT and Symbolics system ([PRODUCTS.md](PRODUCTS.md)
+  is the plan for the products).
+  - **Products** (`world/products.lisp`): `(defproduct :macsyma :title
+    "Macsyma" :menu ... :start macsyma :edition macsyma-edition)` gives a
+    product its line in the system menu and makes it an edition. Plexi is
+    declared the same way now. The kernel takes the edition's name instead
+    of a number (`kernel_edition_buffer`, `kernel_set_edition`), so a new
+    edition needs only its `defproduct` and a line in the Makefile; each
+    keeps its own saved world (`lisp-machine-NAME` in the browser).
+  - **Box layout** (`world/boxes.lisp`): boxes with a width, an ascent and a
+    descent, nested: text, rows, fractions, powers, parentheses that grow,
+    square roots and integral signs. A box can carry an object; drawing
+    reports where each such box went, so a window can make every part a
+    presentation. The Document Examiner and the Notebook are to use it too.
+  - **Macsyma** (`world/macsyma.lisp`), `(macsyma)` or the system menu:
+    - Macsyma's own language, read into expressions: `diff(x^2*sin(x), x);`,
+      `a : 3`, `f(x) := x^3 - x`, `%` and `d1`, `c1` for the lines before.
+    - A simplifier that keeps sums and products flat, collected and sorted,
+      with exact ratios and roots (`sqrt(8)` is `2 sqrt(2)`), `%i`, and the
+      values of the functions at the usual points.
+    - `diff`, `integrate` (indefinite and definite), `expand`, `subst`,
+      `taylor`, `solve` (degree 1 and 2) and `float`. Integration follows the
+      first stage of Moses' SIN: a sum term by term, constants out, a table
+      of standard forms of a linear argument, "derivative divides"
+      substitution, then expansion and integration by parts. What it
+      cannot do is left as an integral, as Macsyma left it.
+    - The window numbers the lines `(c1)` and `(d1)` and draws the results
+      in 2D, centred. Every part of a result is a presentation: Mouse-L puts
+      it into the line being typed, Mouse-R offers Differentiate,
+      Integrate, Expand and Float.
+  - **The Macsyma edition:** `build/web/macsyma.html` opens with a Macsyma
+    window and a few lines worked out.
+  - **The machine:** `(expt 4 1/2)` gave 4; a ratio power now gives a float,
+    as in Common Lisp. The world boots about 35k words larger (339k words
+    live), which left the screen tests without room when the editor opened,
+    so the semispaces are 16 MiB now (2M words, was 1M), and the browser's
+    linear memory starts at 96 MiB (was 64 MiB). The small-heap test runs in
+    430,000 words (was 385,000).
+  - **Tests:** `tests/lisp/macsyma.lisp` (103 checks: reading, printing,
+    simplifying, derivatives, integrals, each checked by differentiating it
+    back, Taylor, solving, errors, boxes) runs with the other suites, also
+    under the sanitizers. The screen tests open Macsyma, type a line into it
+    and click a part of the result.
 
 ## Vision
 
@@ -1337,6 +1381,19 @@ Lantern is 1.0:
   learns the letters from noisy images, and the encoder finds a code, all
   while the window shows it. The screen tests and `tests/lisp/plexi.lisp`
   check that.
+
+### M21 — Layered products, and Macsyma (done)
+- `defproduct`: a product's system-menu line and its edition page, from one
+  declaration; Plexi declared with it.
+- Box layout, for formulas now and pages later.
+- Macsyma, after the MIT and Symbolics system: its language, a simplifier,
+  differentiation, integration after Moses, Taylor polynomials, solving,
+  and results drawn in 2D whose parts are presentations.
+- `macsyma.html`, the Macsyma edition.
+- **Done when:** the Macsyma edition boots into a Macsyma window with its
+  first lines worked out; a line typed into it is read, worked out and
+  drawn in 2D; a click on a part of a result uses it; the integrals in
+  `tests/lisp/macsyma.lisp` differentiate back to their integrands.
 
 ## Repository layout (proposed)
 

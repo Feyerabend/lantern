@@ -1,6 +1,7 @@
 # Build the browser version and publish build/web/ on GitHub Pages:
 #   https://feyerabend.github.io/lantern/lisp.html    Lantern
 #   https://feyerabend.github.io/lantern/plexi.html   Plexi, in colour
+#   https://feyerabend.github.io/lantern/macsyma.html Macsyma
 # (In the repository's settings, Pages must take its source from GitHub Actions.)
 name: Pages
 

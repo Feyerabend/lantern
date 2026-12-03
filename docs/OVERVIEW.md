@@ -80,10 +80,11 @@ A window system, drawn entirely by Lisp (`world/windows.lisp`):
   `m-X Upload Files`, or dropping `.lisp` files on the page, move them in
   and out.
 - **One file:** `build/web/lisp.html` is the whole machine in a single file,
-  about 970 KB. Open it from disk or put it on any web host: no server is
-  needed. Both editions are also on the web, on GitHub Pages:
-  [lisp.html](https://feyerabend.github.io/lantern/lisp.html) and
-  [plexi.html](https://feyerabend.github.io/lantern/plexi.html).
+  about 1 MB. Open it from disk or put it on any web host: no server is
+  needed. The editions are also on the web, on GitHub Pages:
+  [lisp.html](https://feyerabend.github.io/lantern/lisp.html),
+  [plexi.html](https://feyerabend.github.io/lantern/plexi.html) and
+  [macsyma.html](https://feyerabend.github.io/lantern/macsyma.html).
 - **Peek** (system menu): the processes with what they wait for and how much
   of the machine each uses, the windows, and memory, refreshed every second.
   Mouse-R on a process or window offers Kill Process, Select Window and so on.
@@ -92,7 +93,8 @@ A window system, drawn entirely by Lisp (`world/windows.lisp`):
   and fonts.
 - **Colour:** "Colour screen" in the system menu, or `(set-color-scheme
   :color)`, shows the screen through a colour map. **Plexi** (system menu,
-  or `(plexi)`) is a neural network editor; see below.
+  or `(plexi)`) is a neural network editor, and **Macsyma** (system menu,
+  or `(macsyma)`) does symbolic mathematics; see below.
 
 **The world is saved.** About 1.5 s after each command, the whole Lisp
 world (every function, variable and object, the Listener's text, and every
@@ -146,6 +148,40 @@ each colour takes the free ink nearest its own darkness, so a colour picture
 still reads on the black-and-white screen. The multiples of 17 stay the
 sixteen greys.
 
+## Macsyma
+
+Macsyma began at Project MAC at MIT in 1968, and from 1982 Symbolics sold
+it for its Lisp Machines. Lantern has a small one, in `world/macsyma.lisp`;
+`macsyma.html` starts with its window open, and `(macsyma)` opens one in
+the other editions.
+
+![Macsyma: a derivative and its integral, an integral by parts, a quotient with roots, a definite integral, a Taylor polynomial, an integral it cannot do, and the roots of a quadratic, each drawn in 2D.](macsyma.png)
+
+Lines are typed in Macsyma's language: `diff(x^2*sin(x), x);`, then
+`integrate(%, x);`. The input is `(c1)` and the result `(d1)`, drawn as a
+formula: fractions stacked, powers raised, roots and integral signs drawn.
+`%` is the last result, `d1` a line's result by number, `a : 3` gives a
+variable a value and `f(x) := x^3 - x` defines a function. The functions
+are `diff`, `integrate` (indefinite and definite), `expand`, `subst`,
+`taylor`, `solve` (degree 1 and 2) and `float`, and sin, cos, tan, log, exp,
+sqrt, atan, asin, acos, sinh, cosh, tanh, abs and `n!` with `%pi`, `%e` and
+`%i`.
+
+Expressions are Lisp lists kept simplified: sums and products flat, their
+numbers gathered, like terms and factors collected, sorted, so that equal
+expressions are `equal`. Numbers are exact: `1/3 + 1/6` is `1/2` and
+`sqrt(8)` is `2 sqrt(2)`. Integration follows the first stage of Moses'
+SIN (1967): a sum term by term, constant factors out, a table of standard
+forms of a linear argument, and "derivative divides" substitution; then
+expansion, and integration by parts. An integral it cannot do it leaves as
+an integral, as Macsyma did.
+
+The formulas are built from boxes (`world/boxes.lisp`), and every part of
+one is a presentation: Mouse-L on `x^3` in a result puts `x^3` into the
+line being typed, and Mouse-R offers Differentiate, Integrate, Expand and
+Float. From Lisp, `(macsyma-eval "integrate(x*sin(x^2), x)")` gives the
+expression and `macsyma-string` prints one.
+
 ## Keyboard
 
 | Lisp Machine key | Here |
@@ -184,7 +220,10 @@ sixteen greys.
 | Presentations | presented output, commands, the Inspector | `world/presentations.lisp` |
 | Demo | clock, ball, primes and graphics windows | `world/demo.lisp` |
 | Colour | colour inks, ramps, the colour map, colour schemes | `world/color.lisp` |
+| Products | `defproduct`: system-menu lines and editions | `world/products.lisp` |
 | Plexi | networks, learning laws, the network editor | `world/plexi.lisp` |
+| Boxes | 2D layout: fractions, powers, roots, integral signs | `world/boxes.lisp` |
+| Macsyma | its language, simplifier, calculus, the 2D window | `world/macsyma.lisp` |
 | Host | canvas, keyboard and mouse, zoom, the edition | `host/host.js` |
 
 **Boot.** The interpreter runs `boot.lisp` and `compiler.lisp`. The compiler
@@ -324,6 +363,7 @@ A Lisp-2 in the MacLisp / Lisp Machine Lisp tradition, with Common Lisp names:
 | M18 Numbers and data: ratios, bit vectors, pathnames, byte streams | done |
 | M19 Release: Lantern 1.0, a clean public repository, README, MIT license, CI | done |
 | M20 Colour, and Plexi: a colour map, a neural network editor, `plexi.html`, GitHub Pages | done |
+| M21 Layered products, and Macsyma: `defproduct`, box layout, symbolic mathematics in 2D, `macsyma.html` | done |
 
 ## Building and running
 
@@ -332,6 +372,7 @@ make            # build the browser version into build/web/
 make serve      # http://localhost:8742/, and world/*.lisp to the editor
 open build/web/lisp.html   # the whole machine in one file, no server
 open build/web/plexi.html  # the same, in colour, with Plexi open
+open build/web/macsyma.html  # the same, with Macsyma open
 make lisp       # native REPL: ./build/lisp  (--world FILE to keep a world)
 make test       # all tests
 make pdf        # this document

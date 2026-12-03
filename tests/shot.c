@@ -662,6 +662,28 @@ int main(int argc, char **argv)
         fails += check(px[who] == 0xFF000000u, "back to black and white");
     }
 
+    /* ---- Macsyma: a line typed, its result drawn, a part of it clicked ---- */
+    direct("(macsyma)");
+    frames(20);
+    fails += check(direct("(if (eq (find-macsyma-window) *selected-window*) 1 0)") == MAKE_FIX(1),
+                   "(macsyma) opens a Macsyma window");
+    type_line("diff(x^3*sin(x), x);");
+    frames(30);
+    fails += check(direct_is("(macsyma-string (aref (car (macsyma-entries (find-macsyma-window))) 2))",
+                             "x^3*cos(x)+3*x^2*sin(x)"), "a line typed in it is read, differentiated and kept as (d1)");
+    fails += check(direct("(if (> (length (macsyma-records (find-macsyma-window))) 8) 1 0)") == MAKE_FIX(1),
+                   "the result is drawn in 2D, every part of it a presentation");
+    /* Mouse-L on the x^3 of the result puts it into the line being typed */
+    click_at(direct("(let* ((w (find-macsyma-window))"
+                    "       (p (find-if (lambda (r) (equal (macsyma-form (aref r 0)) (list 'expt (mvar \"x\") 3)))"
+                    "                   (macsyma-records w))))"
+                    "  (and p (list (+ (window-x w) (aref p 1) 2) (+ (window-y w) (aref p 2) 4))))"), 0);
+    frames(20);
+    fails += check(direct_is("(macsyma-input (find-macsyma-window))", "x^3"),
+                   "Mouse-L on a part of the result: Use in Macsyma");
+    direct("(kill-window (find-macsyma-window))");
+    frames(10);
+
     int accepted = 0;
     for (int i = 0; i < 5000; i++) accepted += kernel_post_event(EV_MOUSE_MOVE, 760, 300, 0);
     fails += check(accepted == 4096, "the event queue holds 4096 events and rejects the rest");

@@ -132,7 +132,7 @@ lists ever dominate the heap.
 | Debug aid | — | — | `--gc-verify`: checks every pointer before each collection |
 
 *Plan:* a generational collector could come later. An incremental one
-would matter once heaps reach hundreds of MB; Lantern's are 8 MiB per
+would matter once heaps reach hundreds of MB; Lantern's are 16 MiB per
 semispace.
 
 ### 3.4 Instruction set and compiler
@@ -208,7 +208,7 @@ them: the same idea as stack groups.
 
 The real machines had **virtual memory** paged to disk, with **areas** for
 grouping objects (and controlling GC). The browser gives Lantern linear
-memory only: 64 MiB to start, of which the heap is two semispaces of 8 MiB.
+memory only: 96 MiB to start, of which the heap is two semispaces of 16 MiB.
 Persistence comes from images (M3), not paging.
 
 ### 3.10 Display, input, windows
@@ -261,6 +261,24 @@ learning laws. The colour screen it needs is a colour map
 over the 8-bit framebuffer. The VM does a multiply-add in about 25 steps,
 so at the browser's budget of 800,000 steps a frame Lantern can compute
 about two million connections per second.
+
+### 3.14 Applications: Macsyma
+
+**Macsyma** began at Project MAC at MIT in 1968, written in MacLisp, and
+was the largest Lisp program of its time; the need to run it was one of
+the reasons for the Lisp Machines. From 1982 Symbolics sold it, for its own
+machines and later for others. It did algebra, calculus and much more with
+exact numbers, and showed its results as 2D formulas on the terminal. Its
+integration came from Joel Moses' SIN (1967), and Maple and Mathematica
+came after it.
+
+*Lantern:* its Macsyma (M21, `world/macsyma.lisp`) is a small one. It reads
+Macsyma's language and numbers the lines `(c1)` and `(d1)`. It simplifies,
+differentiates, integrates (the first stage of SIN, then integration by
+parts), expands, makes Taylor polynomials and solves equations of degree 1
+and 2, with Lantern's exact ratios and bignums. The results are drawn as 2D
+formulas from nested boxes (`world/boxes.lisp`), and every part of one is a
+presentation, which the original's terminal could not offer.
 
 ---
 
@@ -372,6 +390,9 @@ Primary and secondary sources worth reading. Check details here, not in this doc
   1987.
 - D. E. Rumelhart, G. E. Hinton, R. J. Williams, "Learning representations
   by back-propagating errors", *Nature* 323, 1986.
+- W. A. Martin, R. J. Fateman, "The MACSYMA System", *Proceedings of the
+  Second Symposium on Symbolic and Algebraic Manipulation*, 1971.
+- J. Moses, *Symbolic Integration*, PhD thesis, MIT, 1967.
 - The LM-3 project and the usim CADR emulator; LambdaDelta (LMI Lambda);
   Meroko (TI Explorer). Running these is the best way to *see* the originals.
 

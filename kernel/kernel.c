@@ -452,13 +452,32 @@ void kernel_file_reply(int id, int status, long n)
 KEXPORT("kernel_set_file_server")
 void kernel_set_file_server(int on) { file_server = on; }
 
-/* Which edition of the machine the page is (host.js): 0 Lantern, 1 Plexi,
- * the neural network environment in colour. Sets *EDITION*, which the
- * Screen Manager looks at when it starts on an empty screen. */
+/* Which edition of the machine the page is (host.js): a product's name, such
+ * as "plexi" or "macsyma" (world/products.lisp), written into the edition
+ * buffer by the host; length 0 is the plain machine. Sets *EDITION* to the
+ * keyword (:PLEXI), which the Screen Manager looks at when it starts on an
+ * empty screen. */
+static char edition_name[2 + 32];
+
+KEXPORT("kernel_edition_buffer")
+char *kernel_edition_buffer(void) { return edition_name + 1; }   /* room for 32 bytes */
+
 KEXPORT("kernel_set_edition")
-void kernel_set_edition(int edition)
+void kernel_set_edition(int len)
 {
-    SYM(intern_c("*EDITION*"), SYM_VALUE) = edition == 1 ? intern_c(":PLEXI") : NIL;
+    if (len <= 0 || len > 32) { SYM(intern_c("*EDITION*"), SYM_VALUE) = NIL; return; }
+    edition_name[0] = ':';
+    for (int i = 1; i <= len; i++) {
+        char c = edition_name[i];
+        if (c >= 'a' && c <= 'z') c = (char)(c - 'a' + 'A');
+        else if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-')) {
+            SYM(intern_c("*EDITION*"), SYM_VALUE) = NIL;
+            return;
+        }
+        edition_name[i] = c;
+    }
+    edition_name[len + 1] = 0;
+    SYM(intern_c("*EDITION*"), SYM_VALUE) = intern_c(edition_name);
 }
 
 KEXPORT("kernel_post_event")
