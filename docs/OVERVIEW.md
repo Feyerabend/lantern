@@ -84,8 +84,9 @@ A window system, drawn entirely by Lisp (`world/windows.lisp`):
   needed. The editions are also on the web, on GitHub Pages:
   [lisp.html](https://feyerabend.github.io/lantern/lisp.html),
   [plexi.html](https://feyerabend.github.io/lantern/plexi.html),
-  [macsyma.html](https://feyerabend.github.io/lantern/macsyma.html) and
-  [docex.html](https://feyerabend.github.io/lantern/docex.html).
+  [macsyma.html](https://feyerabend.github.io/lantern/macsyma.html),
+  [docex.html](https://feyerabend.github.io/lantern/docex.html) and
+  [paint.html](https://feyerabend.github.io/lantern/paint.html).
 - **Peek** (system menu): the processes with what they wait for and how much
   of the machine each uses, the windows, and memory, refreshed every second.
   Mouse-R on a process or window offers Kill Process, Select Window and so on.
@@ -97,7 +98,8 @@ A window system, drawn entirely by Lisp (`world/windows.lisp`):
   or `(plexi)`) is a neural network editor, **Macsyma** (system menu,
   or `(macsyma)`) does symbolic mathematics, and the **Document Examiner**
   (system menu, or `(document-examiner)`) reads these documents on the
-  machine; see below.
+  machine, and **S-Paint** (system menu, or `(s-paint)`) paints on the
+  colour screen; see below.
 
 **The world is saved.** About 1.5 s after each command, the whole Lisp
 world (every function, variable and object, the Listener's text, and every
@@ -223,6 +225,25 @@ topic, an anchor in one, or a world file in Zmacs), and on a Lisp name in
 `code` edits its definition. Find in Documents, on Mouse-R, looks up any
 symbol, in a Listener as well.
 
+## S-Paint
+
+S-Paint was the paint program of the Symbolics Graphics Division (mid
+1980s), one of its S-Products with S-Geometry, S-Render and S-Dynamics.
+Lantern's, in `world/paint.lisp`, paints on a canvas of inks, like the
+screen, so a picture painted in colour reads in black and white too.
+`paint.html` starts with it on the colour screen.
+
+![S-Paint: a landscape painted with its tools.](paint.png)
+
+The panel on the left has the tools (Brush, Spray, Eraser; Line,
+Rectangle, Block, Circle, Disc; Fill), four sizes, a palette of twenty
+colours from the colour map, and Undo, Clear and Save. Save downloads the
+picture as a 24-bit `.bmp`, in the colours shown. A shape is drawn over the
+canvas while it is dragged and put on it when the button is let go; Fill
+fills a row at a time. The window system gained what this needed: a window
+whose `window-click` answers `:track` is told where the mouse goes
+(`window-track`) until the button is let go (`window-release`).
+
 ## Keyboard
 
 | Lisp Machine key | Here |
@@ -266,6 +287,7 @@ symbol, in a Listener as well.
 | Boxes | 2D layout: fractions, powers, roots, integral signs | `world/boxes.lisp` |
 | Macsyma | its language, simplifier, calculus, the 2D window | `world/macsyma.lisp` |
 | Document Examiner | Markdown read into topics, pages laid out, lookup, links | `world/docex.lisp` |
+| S-Paint | canvas, brushes, shapes, fill, palette, .bmp | `world/paint.lisp` |
 | Host | canvas, keyboard and mouse, zoom, the edition | `host/host.js` |
 
 **Boot.** The interpreter runs `boot.lisp` and `compiler.lisp`. The compiler
@@ -408,6 +430,7 @@ A Lisp-2 in the MacLisp / Lisp Machine Lisp tradition, with Common Lisp names:
 | M21 Layered products, and Macsyma: `defproduct`, box layout, symbolic mathematics in 2D, `macsyma.html` | done |
 | M22 Products loaded on use; Macsyma's `ratsimp`, `factor`, `limit`, `plot2d` and scrolling; large fonts, and font rasters in bits | done |
 | M23 The Document Examiner: Lantern's documents read on the machine, `docex.html` | done |
+| M24 S-Paint: painting on the colour screen, `paint.html` | done |
 
 ## Building and running
 

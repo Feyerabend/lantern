@@ -297,6 +297,16 @@ source and read into topics the first time it is opened; the original's
 were compiled records. A link follows to a topic or a source file, and a
 Lisp name in the text goes to its definition in Zmacs.
 
+### 3.16 Applications: S-Paint
+
+The **Symbolics Graphics Division** sold the S-Products from the mid 1980s:
+S-Paint, S-Geometry, S-Render and S-Dynamics, which ran on the colour
+screens of the Symbolics machines and were used for broadcast graphics and
+animation. S-Paint was the paint program among them.
+
+*Lantern:* its S-Paint (M24, `world/paint.lisp`) is a small paint program
+with brushes, shapes, fill and a palette, on the colour screen's inks.
+
 ---
 
 ## 4. The language: Lisp Machine Lisp vs. this Lisp

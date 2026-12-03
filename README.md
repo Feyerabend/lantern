@@ -144,7 +144,24 @@ the page to the large fonts.
 
 Run it: [https://feyerabend.github.io/lantern/docex.html](https://feyerabend.github.io/lantern/docex.html).
 
-Plexi, Macsyma and the Document Examiner are Lantern's *layered products*, as Symbolics
+## S-Paint
+
+S-Paint was the paint program of the Symbolics Graphics Division in the mid
+1980s, for the colour screens of the Symbolics machines. Lantern's is a
+small one. `build/web/paint.html` starts with it on the colour screen, and
+`(s-paint)` or "S-Paint" in the system menu opens it in the other editions.
+
+![S-Paint: a house, a tree, hills, a sun and sprayed clouds, painted with its tools](docs/paint.png)
+
+The tools are Brush, Spray and Eraser, which paint while Mouse-L is held;
+Line, Rectangle, Block, Circle and Disc, dragged out; and Fill. There are
+four sizes, a palette of twenty colours, Undo (twice to redo), Clear, and
+Save, which downloads the picture as a `.bmp` file. A saved world keeps the
+picture.
+
+Run it: [https://feyerabend.github.io/lantern/paint.html](https://feyerabend.github.io/lantern/paint.html).
+
+Plexi, Macsyma, the Document Examiner and S-Paint are Lantern's *layered products*, as Symbolics
 called the programs it sold to run on Genera. A product is loaded the first
 time it is used, so the machine boots without them; `(load-product
 :macsyma)` loads one at once. [PRODUCTS.md](PRODUCTS.md) is the plan for
@@ -192,7 +209,7 @@ Run Plexi, in colour: [https://feyerabend.github.io/lantern/plexi.html](https://
 | Folder | Description |
 |---|---|
 | `kernel/` | the C kernel: memory, garbage collector, reader, printer, interpreter, VM, graphics, files |
-| `world/` | the Lisp world, loaded in order at boot: compiler, objects, Common Lisp, windows and tools; the products (Plexi, Macsyma, the Document Examiner) are loaded when first used |
+| `world/` | the Lisp world, loaded in order at boot: compiler, objects, Common Lisp, windows and tools; the products (Plexi, Macsyma, the Document Examiner, S-Paint) are loaded when first used |
 | `host/` | the browser side (`host.js`, `index.html`) and the native REPL |
 | `fonts/` | the bitmap font, as text |
 | `tests/` | the Lisp test suites and the screen tests |

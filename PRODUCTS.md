@@ -26,7 +26,7 @@ does.
 | Macsyma (done) | MIT, then Symbolics from 1982 | Symbolic mathematics: differentiation, simplification and the integration of simple expressions, with the results drawn as 2D formulas made of presentations. |
 | Document Examiner (done) | Symbolics Genera 7, 1986 | A hypertext reader for Lantern's own documentation, where every link is a presentation, with bookmarks and a history. |
 | KEE | IntelliCorp, 1983 | An expert system shell: a knowledge base of frames on CLOS, rules, and instruments (gauges, dials, sliders) tied to slots. |
-| S-Paint | Symbolics Graphics Division, mid 1980s | A paint program for the colour screen, with palettes and brushes. |
+| S-Paint (done) | Symbolics Graphics Division, mid 1980s | A paint program for the colour screen, with palettes and brushes. |
 | S-Geometry | Symbolics Graphics Division, mid 1980s | A small 3D wireframe modeller: objects that can be turned and moved with the mouse. |
 | AM / Eurisko | Douglas Lenat, 1976 and about 1981 | A discovery program that works its way from sets to numbers, divisors and primes, with its agenda of tasks shown live. |
 | Notebook | Mathematica, 1988 | Documents of cells in which code, results, formulas and graphics sit together; a Listener that can be edited and saved. |
@@ -71,8 +71,8 @@ with the first product that needs it, and becomes part of the machine:
 2. **Document Examiner (done, M23).** It reads the documents that describe
    the products that come after it.
 3. **KEE.** Brings in instruments, which then go back into Plexi.
-4. **S-Paint, then S-Geometry.** They depend on little but the colour
-   screen and can be done at any point.
+4. **S-Paint (done, M24), then S-Geometry.** They depend on little but the
+   colour screen and can be done at any point.
 5. **AM / Eurisko.** Depends on nothing new, but is the hardest to bound.
 6. **Notebook.** Last, because it brings together the others: Macsyma's
    formulas, plots, the Document Examiner's text and KEE's instruments.
@@ -144,9 +144,10 @@ planned, and how it came out:
 
 ## S-Paint and S-Geometry
 
-- S-Paint: a canvas on the colour screen, a palette from `*color-map*`,
-  brushes of several shapes and sizes, lines, rectangles, fill, an eraser,
-  and pictures saved as files.
+- S-Paint (done, M24): a canvas on the colour screen, a palette from the
+  colour map, brushes (brush, spray, eraser) in four sizes, lines,
+  rectangles, circles, fill, undo, and pictures saved as `.bmp` files.
+  `world/paint.lisp`, `(s-paint)`, `paint.html`.
 - S-Geometry: points and edges in 3D, transforms, perspective, and a
   wireframe that turns with the mouse. A few solids to start from (cube,
   pyramid, torus) and objects built in Lisp.

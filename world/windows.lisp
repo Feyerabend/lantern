@@ -118,7 +118,9 @@
 (defgeneric draw-contents (w))           ; the inside, without decorations
 (defgeneric window-inside (w))           ; => (x y width height) in the bitmap
 (defgeneric mouse-documentation (w x y))
-(defgeneric window-click (w button x y))
+(defgeneric window-click (w button x y))   ; => :TRACK to follow the mouse until the button is let go
+(defgeneric window-track (w x y))         ; the mouse moved, the button held, after :TRACK
+(defgeneric window-release (w button x y)) ; the button let go, after :TRACK
 (defgeneric window-blinker (w))          ; => (x y width height) in the bitmap, or NIL
 (defgeneric window-key (w event))
 (defgeneric window-reshaped (w))         ; the size changed: a new, empty bitmap
@@ -135,6 +137,8 @@
 (defmethod mouse-documentation ((w window) x y)
   "Mouse-L: select this window.   Mouse-R: system menu.   Select (F2): next window.")
 (defmethod window-click ((w window) button x y) nil)
+(defmethod window-track ((w window) x y) nil)
+(defmethod window-release ((w window) button x y) nil)
 (defmethod window-blinker ((w window)) nil)
 (defmethod window-key ((w window) event)
   (add-window-input w event))
@@ -487,7 +491,8 @@
              (cond ((in-corner-p w lx ly)            ; keep the grip under the mouse
                     (setq *drag* (list :reshape w (- (window-width w) lx) (- (window-height w) ly))))
                    ((< ly label-height) (setq *drag* (list :move w lx ly)))
-                   (t (window-click w button lx ly))))))
+                   ((eq (window-click w button lx ly) :track)   ; the window follows the drag
+                    (setq *drag* (list :track w button)))))))
     (update-doc)))
 
 (defun finish-reshape ()
@@ -498,6 +503,10 @@
 
 (defun mouse-up (button)
   (cond ((and *drag* (eq (car *drag*) :reshape)) (finish-reshape))
+        ((and *drag* (eq (car *drag*) :track))
+         (let ((w (second *drag*)))
+           (setq *drag* nil)
+           (window-release w button (- *mouse-x* (window-x w)) (- *mouse-y* (window-y w)))))
         ((and *drag* (eq (car *drag*) :move)) (setq *drag* nil)))
   (update-doc)
   (window-changed))
@@ -522,9 +531,10 @@
   (update-highlight)
   (when *drag*
     (let ((kind (car *drag*)) (w (second *drag*)))
-      (if (memq kind '(:move :move-follow))
-          (move-window w (- *mouse-x* (third *drag*)) (- *mouse-y* (fourth *drag*)))
-          (window-changed))))
+      (cond ((memq kind '(:move :move-follow))
+             (move-window w (- *mouse-x* (third *drag*)) (- *mouse-y* (fourth *drag*))))
+            ((eq kind :track) (window-track w (- *mouse-x* (window-x w)) (- *mouse-y* (window-y w))))
+            (t (window-changed)))))
   (when *menu* (window-changed))
   (update-doc))
 

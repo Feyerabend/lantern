@@ -719,6 +719,31 @@ int main(int argc, char **argv)
     direct("(kill-window (find-docex-window))");
     frames(10);
 
+    /* ---- S-Paint: a stroke dragged across the canvas follows the mouse ---- */
+    direct("(s-paint)");
+    for (int i = 0; i < 200; i++) {
+        frames(5);
+        if (direct("(let ((w (find-paint-window))) (and w (paint-hits w) t))") != NIL) break;
+    }
+    fails += check(direct("(if (eq (find-paint-window) *selected-window*) 1 0)") == MAKE_FIX(1),
+                   "(s-paint) opens S-Paint");
+    {
+        obj at = direct("(let* ((w (find-paint-window)) (cr (paint-canvas-rect w)))"
+                        "  (list (+ (window-x w) (first cr) 20) (+ (window-y w) (second cr) 30)))");
+        if (CONSP(at)) {
+            int x = (int)FIX(CAR(at)), y = (int)FIX(CAR(CDR(at)));
+            drag(x, y, x + 120, y + 40);
+            frames(20);
+        }
+    }
+    fails += check(direct("(let ((c (paint-canvas (find-paint-window))) (n 0))"
+                          "  (dotimes (x 140) (dotimes (y 60) (when (= (%bitmap-pixel c (+ 15 x) (+ 25 y)) (paint-ink (find-paint-window))) (setq n (1+ n)))))"
+                          "  (if (> n 100) 1 0))") == MAKE_FIX(1),
+                   "Mouse-L dragged on the canvas: the brush paints all along the way");
+    fails += check(direct("(if *drag* 1 0)") == MAKE_FIX(0), "and letting go ends the drag");
+    direct("(kill-window (find-paint-window))");
+    frames(10);
+
     int accepted = 0;
     for (int i = 0; i < 5000; i++) accepted += kernel_post_event(EV_MOUSE_MOVE, 760, 300, 0);
     fails += check(accepted == 4096, "the event queue holds 4096 events and rejects the rest");

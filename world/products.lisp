@@ -125,3 +125,7 @@
 (defproduct :docex :title "Document Examiner" :menu "Document Examiner"
             :file "docex.lisp" :start document-examiner :edition document-examiner-edition
             :autoload (docex-search docex-send find-docex-window))
+
+(defproduct :paint :title "S-Paint" :menu "S-Paint"
+            :file "paint.lisp" :start s-paint :edition s-paint-edition
+            :autoload (find-paint-window))

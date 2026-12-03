@@ -1142,6 +1142,26 @@ the preface in [docs/PREFACE.md](docs/PREFACE.md), into the manual,
     slugs, the documents, links, lookup, layout, the window's history and
     bookmarks, the commands). The screen test opens the reader, looks up a
     word, clicks a candidate and Back.
+- **M24 — done (2026-12-03).** S-Paint, after the Symbolics Graphics
+  Division's paint program (`world/paint.lisp`, PRODUCTS.md).
+  - **The window:** a panel of tools (Brush, Spray, Eraser; Line,
+    Rectangle, Block, Circle, Disc; Fill), four sizes, a palette of twenty
+    colours (four new ones: brown, pink, sky, dark green), Undo (twice
+    redoes), Clear and Save; the canvas, a bitmap of inks that grows with
+    the window and keeps what is painted.
+  - **Painting:** the brush leaves a dab at every point between two mouse
+    positions, so a fast stroke has no gaps; a shape is drawn over the
+    canvas while it is dragged and put on it when the button is let go;
+    Fill goes a row at a time with a stack of seeds. Save writes a 24-bit
+    `.bmp` in the colours shown and downloads it (`host-file` 4, raw).
+  - **The window system:** a window whose `window-click` answers `:track`
+    gets `window-track` as the mouse moves and `window-release` when the
+    button is let go.
+  - **The edition:** `paint.html`, on the colour screen. `paint-example`
+    paints the picture in `docs/paint.png` with the tools, from Lisp.
+  - **Tests:** `tests/lisp/paint.lisp` (37 checks: fill, shapes, strokes,
+    undo, shapes on release, the edges, the eraser, the panel, a larger
+    window, the .bmp). The screen test drags a stroke with the mouse.
 
 ## Vision
 
@@ -1485,6 +1505,14 @@ Lantern is 1.0:
 - `docex.html`, its edition.
 - **Done when:** the edition opens on the README; a word looked up shows the
   topics that mention it; a candidate clicked is shown, and Back returns.
+
+### M24 — S-Paint (done)
+- A canvas on the colour screen, a palette, brushes, shapes, fill, undo, and
+  pictures saved as `.bmp` files.
+- Windows that follow the mouse while its button is held.
+- `paint.html`, its edition.
+- **Done when:** a stroke dragged with the mouse paints all along the way,
+  the shapes and fill work, and the picture can be saved.
 
 ## Repository layout (proposed)
 
