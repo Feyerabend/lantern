@@ -321,9 +321,11 @@ Rules reasoned over the slots, and ActiveImages showed their values as
 gauges and dials. KEE was used for diagnosis, planning and process
 control, and later moved to workstations and Common Lisp.
 
-*Lantern:* its KEE (M26, `world/kee.lisp`) has KEE's units, slots, facets
-and inheritance, and a browser that draws the knowledge base as a graph;
-rules and instruments are the next part.
+*Lantern:* its KEE (M26 and M27, `world/kee.lisp`) has KEE's units,
+slots, facets and inheritance, a browser that draws the knowledge base as
+a graph, rules that run forward and backward and keep their reasons, and
+instruments after the ActiveImages: dials, thermometers, lamps, sliders
+and strip charts on a panel, for a small plant that can be run.
 
 ---
 

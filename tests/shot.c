@@ -820,6 +820,33 @@ int main(int argc, char **argv)
     direct("(kill-window (find-kee-window))");
     frames(10);
 
+    /* ---- KEE's panel: Step runs the plant, a slider puts a value and the rules run ---- */
+    direct("(progn (kee-example) (plant-panel))");
+    for (int i = 0; i < 200; i++) {
+        frames(5);
+        if (direct("(let ((w (find-kee-panel))) (and w (panel-buttons w) t))") != NIL) break;
+    }
+    click_at(direct("(let* ((w (find-kee-panel)) (b (find :step (panel-buttons w) :key #'fifth)))"
+                    "  (list (+ (window-x w) (first b) 4) (+ (window-y w) (second b) 4)))"), 0);
+    frames(20);
+    fails += check(direct("(if (= (get-value 'tank.a 'level) 3350) 1 0)") == MAKE_FIX(1),
+                   "Step on the KEE panel: a minute of the plant, the tank fills");
+    {
+        obj at = direct("(let* ((w (find-kee-panel))"
+                        "       (i (find-if (lambda (i) (and (eq (instrument-kind i) :slider) (eq (instrument-slot i) 'reading))) (panel-instruments w)))"
+                        "       (r (instrument-rect i)))"
+                        "  (list (+ (window-x w) (first r) 10) (+ (window-y w) (second r) (%quotient (fourth r) 2)) (third r)))");
+        if (CONSP(at)) {
+            int x = (int)FIX(CAR(at)), y = (int)FIX(CAR(CDR(at))), wd = (int)FIX(CAR(CDR(CDR(at))));
+            drag(x, y, x + wd, y);
+            frames(20);
+        }
+    }
+    fails += check(direct("(if (and (= (get-value 'pt.1 'reading) 20.0) (eq (get-value 'relief.1 'position) 'open)) 1 0)") == MAKE_FIX(1),
+                   "a slider dragged sets PT.1's pressure, and a rule opens the relief valve");
+    direct("(kill-window (find-kee-panel))");
+    frames(10);
+
     int accepted = 0;
     for (int i = 0; i < 5000; i++) accepted += kernel_post_event(EV_MOUSE_MOVE, 760, 300, 0);
     fails += check(accepted == 4096, "the event queue holds 4096 events and rejects the rest");

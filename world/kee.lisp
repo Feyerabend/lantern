@@ -35,7 +35,8 @@
 
 (defclass knowledge-base ()
   ((name :initarg :name :accessor kb-name)
-   (units :initform nil :accessor kb-units)))          ; in the order they were made
+   (units :initform nil :accessor kb-units)            ; in the order they were made
+   (rules :initform nil :accessor kb-rules)))
 
 (defmethod print-object ((kb knowledge-base) stream)
   (format stream "#<Knowledge base ~A>" (kb-name kb)))
@@ -43,6 +44,7 @@
 (defvar *knowledge-bases* nil)
 (defvar *kb* nil)                                      ; the current knowledge base
 (defvar *kee-changes* 0)                               ; counts changes, for the browser
+(defvar *kee-reason* nil)                              ; while a rule concludes: (rule . bindings)
 
 (defun kee-changed () (setq *kee-changes* (1+ *kee-changes*)))
 
@@ -66,7 +68,8 @@
    (cardinality :initarg :cardinality :initform nil :accessor kee-slot-cardinality)
    (inheritance :initarg :inheritance :initform nil :accessor kee-slot-inheritance)
    (if-needed :initarg :if-needed :initform nil :accessor kee-slot-if-needed)
-   (comment :initarg :comment :initform nil :accessor kee-slot-comment)))
+   (comment :initarg :comment :initform nil :accessor kee-slot-comment)
+   (reason :initform nil :accessor kee-slot-reason)))     ; (rule . bindings) if a rule concluded the values
 
 (defun create-kb (name)
   (let ((kb (find name *knowledge-bases* :key #'kb-name)))
@@ -236,7 +239,7 @@
                    (setf (unit-own-slots u) (append (unit-own-slots u) (list (cons name new))))
                    new))))
       (check-slot-values u s values)
-      (setf (kee-slot-values s) values (kee-slot-stored s) t)
+      (setf (kee-slot-values s) values (kee-slot-stored s) t (kee-slot-reason s) *kee-reason*)
       (kee-changed)
       values)))
 
@@ -245,7 +248,7 @@
 ;; forget U's own values of NAME: it inherits again
 (defun remove-values (u name)
   (let ((s (slot-entry (unit-own-slots (find-unit u)) name)))
-    (when s (setf (kee-slot-values s) nil (kee-slot-stored s) nil) (kee-changed))
+    (when s (setf (kee-slot-values s) nil (kee-slot-stored s) nil (kee-slot-reason s) nil) (kee-changed))
     t))
 
 ;; the names of U's own slots, its own and the inherited, in order
@@ -262,6 +265,222 @@
     (dolist (a (reverse (cons u (unit-ancestors u))))
       (dolist (e (unit-member-slots a)) (pushnew (car e) names)))
     (nreverse names)))
+
+;;; ---- rules ---------------------------------------------------------------------
+;;;
+;;; A rule, as KEE wrote them: premises and conclusions about slots.
+;;;
+;;;   (defrule tank-high
+;;;     "A tank more than 90 per cent full raises its alarm."
+;;;     (if (?t is in tanks) (the fullness of ?t is ?f) (> ?f 90)
+;;;      then (the alarm of ?t is high)))
+;;;
+;;; A premise is (the SLOT of UNIT is VALUE), true when VALUE is one of the
+;;; slot's values; (UNIT is in CLASS), true when the unit is a member of
+;;; the class or of a subclass; or any Lisp form, true when not NIL. A
+;;; variable, ?name, takes any unit or value that makes the premises true,
+;;; the same one wherever it appears. A conclusion (the SLOT of UNIT is
+;;; VALUE) stores VALUE in the slot, with the rule and the variables as the
+;;; reason; any other conclusion is a Lisp form, done.
+;;;
+;;; (forward-chain) tries every rule on everything it can match, again and
+;;; again until nothing new is concluded. (find-value unit slot) chains
+;;; backward: it tries the rules that conclude the slot, proving their
+;;; premises the same way, and stores what the first that succeeds
+;;; concludes. (query '(the status of ?p is off)) asks a premise of the
+;;; knowledge base, backward. (why unit slot) says how the value came.
+
+(defclass rule ()
+  ((name :initarg :name :accessor rule-name)
+   (comment :initarg :comment :initform nil :accessor rule-comment)
+   (premises :initarg :premises :accessor rule-premises)
+   (conclusions :initarg :conclusions :accessor rule-conclusions)))
+
+(defmethod print-object ((r rule) stream)
+  (format stream "#<Rule ~A>" (rule-name r)))
+
+(defun kee-word-p (x word) (and (symbolp x) (string= (symbol-name x) word)))
+
+(defun kee-var-p (x)
+  (and (symbolp x) x (> (length (symbol-name x)) 1) (char= (char (symbol-name x) 0) #\?)))
+
+;; (the SLOT of UNIT is VALUE) => (slot unit value); (UNIT is in CLASS) => (:class unit class)
+(defun kee-slot-pattern (p)
+  (and (consp p) (= (length p) 6) (kee-word-p (first p) "THE") (kee-word-p (third p) "OF") (kee-word-p (fifth p) "IS")
+       (list (second p) (fourth p) (sixth-of p))))
+(defun sixth-of (l) (nth 5 l))
+(defun kee-class-pattern (p)
+  (and (consp p) (= (length p) 4) (kee-word-p (second p) "IS") (kee-word-p (third p) "IN")
+       (list (first p) (fourth p))))
+
+(defun create-rule (name premises conclusions &key comment (kb *kb*))
+  (unless kb (error "No knowledge base: (create-kb name) makes one."))
+  (let ((r (make-instance 'rule :name name :premises premises :conclusions conclusions :comment comment)))
+    (setf (kb-rules kb) (append (remove name (kb-rules kb) :key #'rule-name) (list r)))
+    (kee-changed)
+    r))
+
+;; (defrule name ["comment"] (if premise ... then conclusion ...))
+(defmacro defrule (name &rest body)
+  (let* ((comment (when (stringp (first body)) (first body)))
+         (form (if comment (second body) (first body)))
+         (then (position-if (lambda (x) (kee-word-p x "THEN")) form)))
+    (unless (and (consp form) (kee-word-p (first form) "IF") then)
+      (error "A rule is (if premise ... then conclusion ...):" form))
+    `(create-rule ',name ',(subseq form 1 then) ',(nthcdr (1+ then) form) :comment ,comment)))
+
+(defun find-rule (name &optional (kb *kb*))
+  (or (find name (kb-rules kb) :key #'rule-name) (error "No such rule:" name)))
+
+;;; ---- matching ------------------------------------------------------------------------
+
+(defun kee-value-of (x bindings)
+  (if (kee-var-p x) (let ((e (assoc x bindings))) (if e (cdr e) x)) x))
+
+(defun kee-bound-p (x bindings) (or (not (kee-var-p x)) (assoc x bindings)))
+
+;; BINDINGS with PATTERN matched to VALUE, or :FAIL
+(defun kee-match (pattern value bindings)
+  (cond ((not (kee-var-p pattern)) (if (equal pattern value) bindings :fail))
+        ((assoc pattern bindings) (if (equal (cdr (assoc pattern bindings)) value) bindings :fail))
+        (t (acons pattern value bindings))))
+
+;; a form with the variables' values put in, quoted
+(defun kee-instantiate (form bindings)
+  (cond ((kee-var-p form) (let ((e (assoc form bindings))) (if e (list 'quote (cdr e)) form)))
+        ((consp form) (cons (kee-instantiate (car form) bindings) (kee-instantiate (cdr form) bindings)))
+        (t form)))
+
+;; a premise or conclusion with the variables' values put in, as it is shown
+(defun kee-substitute (form bindings)
+  (cond ((kee-var-p form) (kee-value-of form bindings))
+        ((consp form) (cons (kee-substitute (car form) bindings) (kee-substitute (cdr form) bindings)))
+        (t form)))
+
+(defvar *kee-proving* nil)            ; ((unit . slot) ...) being proved, backward
+
+;; the ways to make premise P true, given BINDINGS: a list of bindings.
+;; BACKWARD: a slot's values are found by chaining backward first.
+(defun kee-premise-bindings (p bindings kb backward)
+  (let ((sp (kee-slot-pattern p)) (cp (kee-class-pattern p)) (out nil))
+    (cond (sp
+           (destructuring-bind (slot unit value) sp
+             (dolist (u (if (kee-bound-p unit bindings)
+                            (let ((v (find-unit (kee-value-of unit bindings) kb nil))) (and v (list v)))
+                            (kb-units kb)))
+               (when (slot-exists-p u slot)
+                 (let ((b1 (kee-match unit (unit-name u) bindings)))
+                   (unless (eq b1 :fail)
+                     (dolist (v (if backward (find-values u slot kb) (get-values u slot)))
+                       (let ((b2 (kee-match value v b1)))
+                         (unless (eq b2 :fail) (push b2 out))))))))))
+          (cp
+           (destructuring-bind (unit class) cp
+             (let ((c (find-unit (kee-value-of class bindings) kb)))
+               (dolist (u (if (kee-bound-p unit bindings)
+                              (let ((v (find-unit (kee-value-of unit bindings) kb nil))) (and v (list v)))
+                              (kb-units kb)))
+                 (when (member-of-class-p u c)
+                   (let ((b1 (kee-match unit (unit-name u) bindings)))
+                     (unless (eq b1 :fail) (push b1 out))))))))
+          ((handler-case (eval (kee-instantiate p bindings)) (error () nil))
+           (push bindings out)))
+    (nreverse out)))
+
+;; the ways to make all PREMISES true
+(defun kee-all-bindings (premises bindings kb backward)
+  (if (null premises)
+      (list bindings)
+      (let ((out nil))
+        (dolist (b (kee-premise-bindings (first premises) bindings kb backward))
+          (setq out (append out (kee-all-bindings (rest premises) b kb backward))))
+        out)))
+
+;; do a conclusion; => (unit slot value) if a slot was changed
+(defun kee-conclude (c bindings rule kb)
+  (let ((sp (kee-slot-pattern c)))
+    (if sp
+        (destructuring-bind (slot unit value) sp
+          (let ((u (find-unit (kee-value-of unit bindings) kb nil)) (v (kee-value-of value bindings)))
+            (when (and u (not (kee-var-p v)) (not (equal (get-values u slot) (list v))))
+              (let ((*kee-reason* (cons rule bindings))) (put-value u slot v))
+              (list (unit-name u) slot v))))
+        (progn (eval (kee-instantiate c bindings)) nil))))
+
+;;; ---- chaining --------------------------------------------------------------------------
+
+(defvar *kee-trace* nil)                ; ((rule unit slot value) ...), the last conclusions, latest first
+
+;; Try every rule on everything, until nothing new is concluded.
+;; => ((unit slot value rule) ...) in the order concluded
+(defun forward-chain (&key (kb *kb*) (limit 50))
+  (let ((done nil))
+    (dotimes (round limit)
+      (let ((changed nil))
+        (dolist (r (kb-rules kb))
+          (dolist (b (kee-all-bindings (rule-premises r) nil kb nil))
+            (dolist (c (rule-conclusions r))
+              (let ((x (kee-conclude c b r kb)))
+                (when x
+                  (setq changed t)
+                  (push (append x (list (rule-name r))) done)
+                  (push (cons (rule-name r) x) *kee-trace*))))))
+        (unless changed (return))))
+    (setq *kee-trace* (subseq *kee-trace* 0 (min 40 (length *kee-trace*))))
+    (nreverse done)))
+
+;; The values of SLOT of U, chaining backward: the first rule that concludes
+;; the slot and whose premises can be proved gives them; else they are as
+;; stored or inherited.
+(defun find-values (u slot &optional (kb *kb*))
+  (let* ((u (find-unit u kb)) (key (cons u slot)))
+    (if (member key *kee-proving* :test #'equal)
+        (get-values u slot)
+        (let ((*kee-proving* (cons key *kee-proving*)))
+          (dolist (r (kb-rules kb) (get-values u slot))
+            (dolist (c (rule-conclusions r))
+              (let ((sp (kee-slot-pattern c)))
+                (when (and sp (eq (first sp) slot))
+                  (let ((b0 (kee-match (second sp) (unit-name u) nil)))
+                    (unless (eq b0 :fail)
+                      (let ((b (first (kee-all-bindings (rule-premises r) b0 kb t))))
+                        (when b
+                          (let ((x (kee-conclude c b r kb)))
+                            (when x (push (cons (rule-name r) x) *kee-trace*)))
+                          (return-from find-values (get-values u slot))))))))))))))
+
+(defun find-value (u slot &optional (kb *kb*)) (first (find-values u slot kb)))
+
+;; the ways the premise GOAL is true, chaining backward: a list of bindings
+(defun query (goal &key (kb *kb*))
+  (mapcar #'reverse (kee-premise-bindings goal nil kb t)))
+
+;;; ---- explanations -----------------------------------------------------------------------
+
+;; how the value of SLOT of U came to be: a list of lines
+(defun why (u slot)
+  (let* ((u (find-unit u)) (s (slot-entry (unit-own-slots u) slot)) (r (and s (kee-slot-reason s))))
+    (multiple-value-bind (vals source) (slot-values-and-source u slot)
+      (let ((head (format nil "The ~A of ~A is ~{~A~^, ~}" slot (unit-name u) (mapcar #'kee-value-string vals))))
+        (cond (r (append (list (format nil "~A: rule ~A concluded it, because at the time" head (rule-name (car r))))
+                         (mapcar (lambda (p) (format nil "  ~A" (kee-premise-string (kee-substitute p (cdr r)))))
+                                 (rule-premises (car r)))))
+              ((eq source :computed) (list (format nil "~A: computed when asked for." head)))
+              ((eq source :union) (list (format nil "~A: the values of all its classes." head)))
+              ((eq source u) (list (format nil "~A: stored." head)))
+              (source (list (format nil "~A: inherited from ~A." head (unit-name source))))
+              (t (list (format nil "The ~A of ~A is unknown." slot (unit-name u)))))))))
+
+;; WHY, printed
+(defun explain (u slot)
+  (dolist (line (why u slot)) (write-string line) (terpri))
+  (values))
+
+(defun kee-premise-string (p)
+  (let ((*print-escape* nil))
+    (cond ((kee-slot-pattern p) (format nil "the ~A of ~A is ~A" (second p) (fourth p) (kee-value-string (sixth-of p))))
+          ((kee-class-pattern p) (format nil "~A is in ~A" (first p) (fourth p)))
+          (t (princ-to-string p)))))
 
 ;;; ---- the browser ------------------------------------------------------------------
 
@@ -383,6 +602,9 @@
                      (let ((target (and (symbolp v) (find-unit v kb nil))))
                        (push (cons (kee-value-string v) (or target (and (typep v 'unit) v))) pieces)))
                    (when (null vals) (push (cons "unknown" nil) pieces))
+                   (let ((local (and (eq kind :own) (slot-entry (unit-own-slots u) name))))
+                     (when (and local (kee-slot-reason local) (eq source u))
+                       (push (cons (format nil "    concluded by rule ~A" (rule-name (car (kee-slot-reason local)))) nil) pieces)))
                    (cond ((eq source :computed) (push (cons "    computed" nil) pieces))
                          ((eq source :union) (push (cons "    from all its classes" nil) pieces))
                          ((and source (not (eq source u)))
@@ -406,7 +628,9 @@
     (let ((u (kee-unit w)))
       (if (null u)
           (draw-string "Mouse-L on a unit in the graph shows its slots here." (+ (first r) 6) y f alu-ior b)
-          (let ((columns (if (> (length (kee-unit-lines u)) (%quotient (- bottom y) kee-row)) 2 1)))
+          (let ((columns (if (and (> (length (kee-unit-lines u)) (%quotient (- bottom y) kee-row))
+                                  (>= (third r) 520))
+                             2 1)))
             (let* ((lines (kee-unit-lines u)) (per (max 1 (%quotient (- bottom y 2) kee-row)))
                    (colw (%quotient (third r) columns)) (i 0))
               (dolist (pieces lines)
@@ -514,14 +738,307 @@
 (defun kee-edition ()
   (set-color-scheme :color)
   (let* ((kb (kee-example)) (height (- (desktop-height) (min 150 (%quotient (desktop-height) 4))))
-         (w (make-instance 'kee-window :label "KEE" :kb kb :x 0 :y 0 :width (%screen-width) :height height))
+         (wide (>= (%screen-width) 800))            ; room for the panel beside the browser
+         (pw (if wide (max 300 (%quotient (* (%screen-width) 2) 5)) -4))
+         (w (make-instance 'kee-window :label "KEE" :kb kb :x 0 :y 0 :width (- (%screen-width) pw 4) :height height))
          (listener (find-if (lambda (v) (typep v 'listener-window)) *windows*)))
     (setf (kee-unit w) (find-unit 'pump.1 kb))
     (when listener                              ; under the browser, for trying the functions
       (reshape-window listener 0 (+ height 4) (%screen-width) (- (desktop-height) height 4)))
     (add-window w)
+    (if wide
+        (plant-panel :x (- (%screen-width) pw) :y 0 :width pw :height height)
+        (when listener (listener-write listener (format nil "~%(plant-panel) opens the plant's instruments.~%"))))
     (when listener (select-window listener))   ; the keyboard to the Listener
     t))
+
+;;; ---- instruments ----------------------------------------------------------------
+;;;
+;;; After KEE's ActiveImages: pictures of slot values on a panel, each tied
+;;; to a slot of a unit and redrawn when the knowledge base changes.
+;;;
+;;;   :dial         a needle over a scale from MIN to MAX
+;;;   :thermometer  a column filled from MIN to MAX
+;;;   :digital      the value as a number
+;;;   :lamp         a lamp whose colour says the value: COLORS ((value colour) ...)
+;;;   :slider       a knob dragged from MIN to MAX, which puts the value
+;;;   :strip-chart  the value over time, the latest on the right
+;;;
+;;; (kee-panel "Plant" '((:dial pt.1 reading :min 0 :max 20) ...)) opens a
+;;; panel of them. A value put with a slider runs the rules forward.
+
+(defclass instrument ()
+  ((kind :initarg :kind :accessor instrument-kind)
+   (unit :initarg :unit :accessor instrument-unit)
+   (slot :initarg :slot :accessor instrument-slot)
+   (label :initarg :label :initform nil :accessor instrument-label)
+   (min :initarg :min :initform 0 :accessor instrument-min)
+   (max :initarg :max :initform 100 :accessor instrument-max)
+   (colors :initarg :colors :initform nil :accessor instrument-colors)
+   (span :initarg :span :initform 1 :accessor instrument-span)       ; cells across
+   (history :initform nil :accessor instrument-history)              ; the strip chart's samples, latest first
+   (rect :initform nil :accessor instrument-rect)))                  ; (x y w h) where it was drawn
+
+(defun make-instrument (kind unit slot &rest options)
+  (apply #'make-instance 'instrument :kind kind :unit unit :slot slot options))
+
+(defun instrument-value (i)
+  (handler-case (get-value (instrument-unit i) (instrument-slot i)) (error () nil)))
+
+;; the value as a fraction of the way from MIN to MAX, 0 to 1
+(defun instrument-fraction (i)
+  (let ((v (instrument-value i)) (lo (instrument-min i)) (hi (instrument-max i)))
+    (if (numberp v) (max 0.0 (min 1.0 (/ (float (- v lo)) (max 1e-9 (- hi lo))))) 0.0)))
+
+(defun instrument-title (i)
+  (or (instrument-label i) (format nil "~A ~A" (instrument-unit i) (instrument-slot i))))
+
+;; keep a sample for the strip chart: at most 200
+(defun instrument-sample (i)
+  (let ((v (instrument-value i)))
+    (when (numberp v)
+      (push v (instrument-history i))
+      (when (> (length (instrument-history i)) 200)
+        (setf (instrument-history i) (subseq (instrument-history i) 0 200))))))
+
+(defun kee-number-string (v)
+  (cond ((integerp v) (princ-to-string v))
+        ((numberp v) (format nil "~A" (/ (round (* v 10)) 10.0)))
+        ((null v) "?")
+        (t (kee-value-string v))))
+
+(defun draw-instrument (i b x y w h)
+  (let* ((f *font-variable*) (v (instrument-value i)) (ink (ink :deep-blue)) (fr (instrument-fraction i))
+         (title (instrument-title i)))
+    (setf (instrument-rect i) (list x y w h))
+    (draw-frame x y w h 1 alu-seta 136 b)
+    (draw-string title (+ x (max 3 (%quotient (- w (string-width title f)) 2))) (+ y 3) f alu-ior b)
+    (let ((ix (+ x 6)) (iy (+ y 17)) (iw (- w 12)) (ih (- h 22)))
+      (case (instrument-kind i)
+        (:dial
+         (let* ((r (max 8 (min (%quotient iw 2) (- ih 14)))) (cx (+ ix (%quotient iw 2))) (cy (+ iy r 2)))
+           ;; the scale: an arc of ticks, the needle, the value under it
+           (dotimes (k 11)
+             (let* ((a (* pi (- 1 (/ k 10.0)))) (c (cos a)) (s (sin a)) (in (if (evenp k) (- r 7) (- r 4))))
+               (draw-line (+ cx (round (* in c))) (- cy (round (* in s))) (+ cx (round (* r c))) (- cy (round (* r s))) 1 alu-seta 255 b)))
+           (let ((a (* pi (- 1 fr))))
+             (draw-line cx cy (+ cx (round (* (- r 9) (cos a)))) (- cy (round (* (- r 9) (sin a)))) 2 alu-seta (ink :red) b))
+           (draw-filled-circle cx cy 3 alu-seta 255 b)
+           (let ((text (kee-number-string v)))
+             (draw-string text (- cx (%quotient (string-width text f) 2)) (+ cy 4) f alu-ior b))))
+        (:thermometer
+         (let* ((tw 14) (tx (+ ix (%quotient (- iw tw) 2) -16)) (filled (round (* fr (- ih 4)))))
+           (draw-frame tx iy tw ih 1 alu-seta 255 b)
+           (draw-rectangle (1+ tx) (+ iy ih -1 (- filled)) (- tw 2) filled alu-seta (ink :cyan) b)
+           (draw-string (kee-number-string (instrument-max i)) (+ tx tw 4) iy f alu-ior b)
+           (draw-string (kee-number-string (instrument-min i)) (+ tx tw 4) (+ iy ih -10) f alu-ior b)
+           (draw-string (kee-number-string v) (+ tx tw 4) (+ iy (%quotient ih 2) -5) f alu-ior b)))
+        (:digital
+         (let* ((text (kee-number-string v)) (big (large-font :bold t)))
+           (draw-rectangle ix (+ iy 2) iw (- ih 4) alu-seta (ink :pale-yellow) b)
+           (draw-frame ix (+ iy 2) iw (- ih 4) 1 alu-seta 255 b)
+           (draw-string text (+ ix (max 2 (%quotient (- iw (string-width text big)) 2))) (+ iy (%quotient (- ih 18) 2)) big alu-ior b)))
+        (:lamp
+         (let* ((color (second (assoc v (instrument-colors i)))) (r (max 6 (min 16 (%quotient (- ih 14) 2))))
+                (cx (+ ix (%quotient iw 2))) (cy (+ iy r 1)) (text (kee-number-string v)))
+           (draw-filled-circle cx cy r alu-seta (if color (ink color) 136) b)
+           (draw-circle cx cy r alu-seta 255 b)
+           (draw-string text (- cx (%quotient (string-width text f) 2)) (+ cy r 3) f alu-ior b)))
+        (:slider
+         (let* ((ty (+ iy (%quotient ih 2) -2)) (kx (+ ix (round (* fr (- iw 8))))))
+           (draw-rectangle ix ty iw 4 alu-seta 136 b)
+           (draw-rectangle (+ ix 1) (1+ ty) (round (* fr (- iw 2))) 2 alu-seta (ink :cyan) b)
+           (draw-rectangle kx (- ty 7) 8 18 alu-seta (ink :deep-blue) b)
+           (draw-frame kx (- ty 7) 8 18 1 alu-seta 255 b)
+           (draw-string (kee-number-string (instrument-min i)) ix (+ ty 13) f alu-ior b)
+           (let ((hi (kee-number-string (instrument-max i))))
+             (draw-string hi (- (+ ix iw) (string-width hi f)) (+ ty 13) f alu-ior b))
+           (let ((text (kee-number-string v)))
+             (draw-string text (- (+ ix (%quotient iw 2)) (%quotient (string-width text f) 2)) (+ ty 13) f alu-ior b))))
+        (:strip-chart
+         (let ((samples (instrument-history i)) (lo (instrument-min i)) (hi (instrument-max i)))
+           (draw-rectangle ix iy iw ih alu-seta (ink :pale-yellow) b)
+           (draw-frame ix iy iw ih 1 alu-seta 255 b)
+           (dotimes (k 3) (let ((gy (+ iy (round (* (1+ k) ih) 4)))) (draw-line (1+ ix) gy (+ ix iw -2) gy 1 alu-seta (ink :light-grey) b)))
+           (let ((px nil) (py nil) (x (+ ix iw -2)))
+             (dolist (sv samples)
+               (when (< x (+ ix 1)) (return))
+               (let ((y (- (+ iy ih -2) (round (* (- ih 4) (max 0.0 (min 1.0 (/ (float (- sv lo)) (max 1e-9 (- hi lo))))))))))
+                 (when px (draw-line px py x y 1 alu-seta (ink :red) b))
+                 (setq px x py y x (- x 2)))))
+           (draw-string (kee-number-string v) (+ ix 3) (+ iy 2) f alu-ior b)))))))
+
+;;; ---- the panel ------------------------------------------------------------------
+
+(defclass kee-panel-window (label-mixin border-mixin window)
+  ((instruments :initform nil :initarg :instruments :accessor panel-instruments)
+   (step :initform nil :initarg :step :accessor panel-step)        ; a function: one step of a simulation
+   (running :initform nil :accessor panel-running)
+   (seen :initform -1 :accessor panel-seen)
+   (drag :initform nil :accessor panel-drag)                       ; the slider being dragged
+   (buttons :initform nil :accessor panel-buttons)
+   (back :initform nil :accessor panel-back)))
+
+(defconstant panel-cell-height 96)
+
+;; lay the instruments out in rows of cells, as many across as fit
+(defun panel-draw (w)
+  (let ((r (window-inside w)))
+    (unless (and (panel-back w) (= (bitmap-width (panel-back w)) (window-width w))
+                 (= (bitmap-height (panel-back w)) (window-height w)))
+      (setf (panel-back w) (make-bitmap (window-width w) (window-height w))))
+    (let* ((b (panel-back w)) (f *font-variable*)
+           (across (max 2 (%quotient (- (third r) 8) 120))) (cw (%quotient (- (third r) 8) across))
+           (ch (min panel-cell-height (max 50 (%quotient (- (fourth r) (if (panel-step w) 22 4)) (max 1 (panel-rows w across))))))
+           (col 0) (y (+ (second r) 4)))
+      (setf (panel-seen w) *kee-changes* (panel-buttons w) nil)
+      (draw-rectangle (first r) (second r) (third r) (fourth r) alu-seta 0 b)
+      (dolist (i (panel-instruments w))
+        (let ((span (min across (instrument-span i))))
+          (when (> (+ col span) across) (setq col 0 y (+ y ch)))
+          (draw-instrument i b (+ (first r) 4 (* col cw)) y (- (* span cw) 4) (- ch 4))
+          (setq col (+ col span))))
+      ;; Run and Step, if there is something to run
+      (when (panel-step w)
+        (let ((by (+ (second r) (fourth r) -18)) (x (+ (first r) 4)))
+          (dolist (bt (list (list :run (if (panel-running w) "Stop" "Run")) (list :step "Step")))
+            (let ((bw (+ 12 (string-width (second bt) f))))
+              (draw-frame x by bw 14 1 alu-seta 255 b)
+              (draw-string (second bt) (+ x 6) (+ by 2) f alu-ior b)
+              (when (and (eq (first bt) :run) (panel-running w)) (draw-rectangle x by bw 14 alu-xor 255 b))
+              (push (list x by bw 14 (first bt)) (panel-buttons w))
+              (setq x (+ x bw 6))))))
+      (bitblt alu-seta (third r) (fourth r) b (first r) (second r) (window-bitmap w) (first r) (second r))
+      (window-changed w))))
+
+(defun panel-rows (w across)
+  (let ((rows 1) (col 0))
+    (dolist (i (panel-instruments w) rows)
+      (let ((span (min across (instrument-span i))))
+        (when (> (+ col span) across) (setq col 0 rows (1+ rows)))
+        (setq col (+ col span))))))
+
+(defmethod draw-contents ((w kee-panel-window))
+  (let ((b (panel-back w)) (r (window-inside w)))
+    (if (and b (= (bitmap-width b) (window-width w)) (= (bitmap-height b) (window-height w)))
+        (bitblt alu-seta (third r) (fourth r) b (first r) (second r) (window-bitmap w) (first r) (second r))
+        (add-window-input w '(:redraw)))))
+
+(defun panel-instrument-at (w x y)
+  (find-if (lambda (i) (let ((r (instrument-rect i)))
+                         (and r (<= (first r) x (+ (first r) (third r))) (<= (second r) y (+ (second r) (fourth r))))))
+           (panel-instruments w)))
+
+(defun panel-button-at (w x y)
+  (find-if (lambda (bt) (and (<= (first bt) x (+ (first bt) (third bt))) (<= (second bt) y (+ (second bt) (fourth bt)))))
+           (panel-buttons w)))
+
+;; a slider set from the mouse at X: the value there, rounded, and the rules run
+(defun panel-slide (w i x)
+  (let* ((r (instrument-rect i)) (ix (+ (first r) 6)) (iw (- (third r) 12))
+         (fr (max 0.0 (min 1.0 (/ (float (- x ix 4)) (max 1 (- iw 8))))))
+         (lo (instrument-min i)) (hi (instrument-max i))
+         (v (+ lo (* fr (- hi lo)))))
+    (setq v (if (and (integerp lo) (integerp hi) (> (- hi lo) 20)) (round v) (/ (round (* v 10)) 10.0)))
+    (unless (equal v (instrument-value i))
+      (put-value (instrument-unit i) (instrument-slot i) v)
+      (forward-chain :kb (unit-kb (find-unit (instrument-unit i)))))))
+
+(defmethod window-click ((w kee-panel-window) button x y)
+  (when (= button 0)
+    (let ((i (panel-instrument-at w x y)))
+      (if (and i (eq (instrument-kind i) :slider))
+          (progn (add-window-input w (list :slide x y)) :track)
+          (progn (add-window-input w (list :click x y)) nil)))))
+
+(defmethod window-track ((w kee-panel-window) x y) (add-window-input w (list :move x y)))
+(defmethod window-release ((w kee-panel-window) button x y) (add-window-input w '(:up)))
+
+(defmethod mouse-documentation ((w kee-panel-window) x y)
+  (let ((i (panel-instrument-at w x y)) (bt (panel-button-at w x y)))
+    (cond (bt (if (eq (fifth bt) :step) "Mouse-L: one step of the plant, and the rules." "Mouse-L: run the plant, or stop it."))
+          ((and i (eq (instrument-kind i) :slider))
+           (format nil "Mouse-L, dragged: set the ~A of ~A; the rules run." (instrument-slot i) (instrument-unit i)))
+          (i (format nil "The ~A of ~A." (instrument-slot i) (instrument-unit i)))
+          (t "KEE panel: instruments on the slots of the knowledge base."))))
+
+(defun panel-tick (w)
+  (when (panel-step w) (funcall (panel-step w)))
+  (dolist (i (panel-instruments w))
+    (when (eq (instrument-kind i) :strip-chart) (instrument-sample i))))
+
+(defun panel-loop (w)
+  (panel-draw w)
+  (loop
+    (if (panel-running w)
+        (progn (process-sleep 300 "Run")
+               (unless (window-input w) (panel-tick w)))
+        (process-wait "Tyi" (lambda () (or (window-input w) (panel-running w) (/= (panel-seen w) *kee-changes*)))))
+    (loop
+      (let ((e (and (window-input w) (take-window-input w))))
+        (unless e (return))
+        (when (consp e)
+          (case (first e)
+            (:slide (let ((i (panel-instrument-at w (second e) (third e))))
+                      (setf (panel-drag w) i)
+                      (when i (panel-slide w i (second e)))))
+            (:move (when (panel-drag w) (panel-slide w (panel-drag w) (second e))))
+            (:up (setf (panel-drag w) nil))
+            (:click (let ((bt (panel-button-at w (second e) (third e))))
+                      (case (and bt (fifth bt))
+                        (:run (setf (panel-running w) (not (panel-running w))))
+                        (:step (panel-tick w)))))))))
+    ;; a change not made by a tick: the strip charts note it too
+    (unless (or (panel-running w) (= (panel-seen w) *kee-changes*))
+      (dolist (i (panel-instruments w))
+        (when (eq (instrument-kind i) :strip-chart) (instrument-sample i))))
+    (panel-draw w)))
+
+(defmethod window-process-function ((w kee-panel-window)) #'panel-loop)
+
+(defun find-kee-panel () (find-if (lambda (w) (typep w 'kee-panel-window)) *windows*))
+
+;; a panel of instruments: SPECS ((kind unit slot option ...) ...)
+(defun kee-panel (title specs &key step (x 40) (y 40) (width 520) (height 330))
+  (let ((w (make-instance 'kee-panel-window :label title :x x :y y :width width :height height :step step
+                          :instruments (mapcar (lambda (s) (apply #'make-instrument s)) specs))))
+    (dolist (i (panel-instruments w)) (when (eq (instrument-kind i) :strip-chart) (instrument-sample i)))
+    (add-window w)
+    w))
+
+;;; ---- the plant, running ---------------------------------------------------------------
+
+;; one minute of the plant: the pumps that run fill their tanks, the tanks
+;; empty at their outflow, then the rules run
+(defun kee-plant-step ()
+  (let ((*kb* (find-kb 'plant)))
+    (dolist (tank (unit-members 'tanks))
+      (let ((in 0))
+        (dolist (p (kb-units *kb*))
+          (when (and (member-of-class-p p 'pumps) (eq (get-value p 'status) 'ok)
+                     (member (unit-name tank) (get-values p 'fills)))
+            (setq in (+ in (/ (get-value p 'flow) (length (get-values p 'fills)))))))
+        (let ((level (max 0 (min (get-value tank 'capacity)
+                                 (round (+ (get-value tank 'level) in (- (get-value tank 'outflow))))))))
+          (unless (= level (get-value tank 'level)) (put-value tank 'level level)))))
+    (forward-chain)))
+
+(defvar *kee-plant-panel*
+  '((:thermometer tank.a level :label "TANK.A level" :min 0 :max 5000)
+    (:lamp tank.a alarm :label "TANK.A alarm" :colors ((none :green) (low :yellow) (high :red)))
+    (:lamp pump.1 status :label "PUMP.1" :colors ((ok :green) (off :light-grey) (fault :red)))
+    (:digital pump.1 flow :label "PUMP.1 flow")
+    (:dial pt.1 reading :label "PT.1 pressure" :min 0 :max 20)
+    (:lamp relief.1 position :label "RELIEF.1" :colors ((closed :green) (open :red)))
+    (:strip-chart tank.a level :label "TANK.A level over time" :min 0 :max 5000 :span 2)
+    (:slider pt.1 reading :label "Set PT.1 pressure" :min 0 :max 20)
+    (:slider tank.a outflow :label "TANK.A outflow" :min 0 :max 400)))
+
+(defun plant-panel (&key (width (min 520 (- (%screen-width) 8))) (height (min 340 (- (desktop-height) 8)))
+                         (x (min 40 (- (%screen-width) width))) (y (min 40 (- (desktop-height) height))))
+  (unless (find-kb 'plant) (kee-example))
+  (or (find-kee-panel)
+      (kee-panel "KEE: the plant" *kee-plant-panel* :step #'kee-plant-step :x x :y y :width width :height height)))
 
 ;;; ---- the example: a small process plant ---------------------------------------------
 
@@ -543,6 +1060,8 @@
   (create-unit 'tanks :superclasses '(equipment) :comment "Tanks hold what the pumps bring.")
   (add-member-slot 'tanks 'capacity :values '(5000) :value-class 'number :comment "litres")
   (add-member-slot 'tanks 'level :values '(0) :value-class 'number :comment "litres")
+  (add-member-slot 'tanks 'outflow :values '(150) :value-class 'number :comment "litres a minute")
+  (add-member-slot 'tanks 'alarm :values '(none) :value-class '(:one-of none low high))
   (add-member-slot 'tanks 'fullness :comment "per cent, computed when asked for"
                    :if-needed (lambda (u) (round (* 100 (get-value u 'level)) (max 1 (get-value u 'capacity)))))
   (create-unit 'valves :superclasses '(equipment))
@@ -564,6 +1083,7 @@
   (create-unit 'tank.b :member-of '(tanks))
   (put-value 'tank.b 'capacity 8000)
   (put-value 'tank.b 'level 1000)
+  (put-value 'tank.b 'outflow 0)
   (create-unit 'pump.1 :member-of '(centrifugal.pumps) :comment "The main feed pump.")
   (put-values 'pump.1 'fills '(tank.a))
   (put-value 'pump.1 'flow 300)
@@ -579,4 +1099,35 @@
   (create-unit 'tt.1 :member-of '(temperature.sensors))
   (put-value 'tt.1 'reading 64)
   (create-unit 'cs.1 :member-of '(combined.sensors))
+  ;; the rules
+  (setf (kb-rules (find-kb 'plant)) nil)
+  (defrule tank-high
+    "A tank more than 90 per cent full raises its alarm."
+    (if (?t is in tanks) (the fullness of ?t is ?f) (> ?f 90)
+     then (the alarm of ?t is high)))
+  (defrule tank-low
+    "A tank less than 10 per cent full raises its alarm too."
+    (if (?t is in tanks) (the fullness of ?t is ?f) (< ?f 10)
+     then (the alarm of ?t is low)))
+  (defrule tank-normal
+    "Between, the alarm is off."
+    (if (?t is in tanks) (the fullness of ?t is ?f) (<= 10 ?f 90)
+     then (the alarm of ?t is none)))
+  (defrule stop-filling
+    "A pump that is running stops when a tank it fills is nearly full."
+    (if (the alarm of ?t is high) (?p is in pumps) (the fills of ?p is ?t) (the status of ?p is ok)
+     then (the status of ?p is off) (the flow of ?p is 0)))
+  (defrule start-filling
+    "A pump that was stopped starts again when a tank it fills is nearly empty."
+    (if (the alarm of ?t is low) (?p is in pumps) (the fills of ?p is ?t) (the status of ?p is off)
+     then (the status of ?p is ok) (the flow of ?p is 300)))
+  (defrule relieve-pressure
+    "The relief valve opens when PT.1 reads more than it is set for."
+    (if (the reading of pt.1 is ?r) (the set.pressure of relief.1 is ?limit) (> ?r ?limit)
+     then (the position of relief.1 is open)))
+  (defrule pressure-normal
+    "And closes again when the pressure is down."
+    (if (the reading of pt.1 is ?r) (the set.pressure of relief.1 is ?limit) (<= ?r ?limit)
+     then (the position of relief.1 is closed)))
+  (forward-chain)
   (find-kb 'plant))

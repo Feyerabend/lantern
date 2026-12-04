@@ -1205,6 +1205,25 @@ the preface in [docs/PREFACE.md](docs/PREFACE.md), into the manual,
     and union, own values, value classes, cardinality, if-needed, the
     example, the layout, clicks, dragging, changes seen). The screen test
     clicks a unit and a value naming another.
+- **M27 — done (2026-12-04).** KEE, part 2: rules and instruments.
+  - **Rules:** `(defrule name "comment" (if premise ... then conclusion
+    ...))`, premises about slots, classes, or in Lisp, with `?variables`.
+    `forward-chain` until nothing new; `find-value` and `query` backward,
+    a slot being proved taken as it is. A concluded value keeps (rule .
+    bindings) in its slot; `why` and `explain` give the rule and its
+    premises as they were; the browser says "concluded by rule ...".
+  - **Instruments:** dial, thermometer, digital, lamp, slider, strip
+    chart, each on a slot; a panel window lays them out in cells and
+    redraws on any change; a slider puts its value and runs the rules.
+  - **The plant:** seven rules (tank alarms, stop and start filling, the
+    relief valve), an outflow per tank, and `kee-plant-step`, a minute of
+    the plant; the panel's Run and Step. The edition puts the browser, the
+    panel and a Listener side by side on a wide screen, and the browser
+    and a Listener on a narrow one.
+  - **Tests:** `tests/lisp/kee.lisp` now 147 checks (matching, forward,
+    backward, loops, reasons, each instrument drawn, the panel's layout,
+    sliders, the plant's cycle). The screen test presses Step and drags a
+    slider until a rule opens the relief valve.
 
 ## Vision
 
@@ -1573,11 +1592,14 @@ Lantern is 1.0:
 - **Done when:** values are inherited and checked as KEE's were, and the
   browser shows a unit clicked in the graph and follows the units it names.
 
-### M27 — KEE, part 2: rules and instruments
+### M27 — KEE, part 2: rules and instruments (done)
 - Rules forward and backward over slots, with a record of why each value
   was concluded.
-- Instruments tied to slots (gauge, dial, slider, strip chart, lamp), and
-  an example panel for the plant.
+- Instruments tied to slots (dial, thermometer, digital, lamp, slider,
+  strip chart), and a panel for the plant, which can be run.
+- **Done when:** the plant's rules stop and start the pump as the tank
+  fills and drains, a slider's value runs the rules, and each concluded
+  value can say why.
 
 ## Repository layout (proposed)
 

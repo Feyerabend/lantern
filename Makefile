@@ -227,8 +227,8 @@ docs/geometry.png: build/screenshot tools/ppm2png.py
 	./build/screenshot build/docs/geometry.ppm 760 480 2 $(GEOMETRY_FORMS) > /dev/null
 	$(PYTHON) -I tools/ppm2png.py build/docs/geometry.ppm $@
 
-# KEE's picture: its edition, the example plant, a unit shown
-KEE_FORMS = '(kee-edition)' '@wait 300' '(get-values (quote cs.1) (quote measures))'
+# KEE's picture: its edition, the plant run for 90 minutes, the pressure raised, a rule's reason
+KEE_FORMS = '(kee-edition)' '@wait 300' '(progn (dotimes (i 90) (panel-tick (find-kee-panel))) (put-value (quote pt.1) (quote reading) 13.5) (forward-chain))' '@wait 100' '(explain (quote relief.1) (quote position))' '@wait 100'
 
 docs/kee.png: build/screenshot tools/ppm2png.py
 	@mkdir -p build/docs

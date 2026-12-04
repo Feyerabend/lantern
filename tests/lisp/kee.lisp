@@ -177,4 +177,133 @@
 (check (/= (kee-seen *k*) *kee-changes*) t)
 (check (get-value 'tank.b 'fullness) 50)
 
+;;; rules: matching
+(check (kee-var-p '?x) t)
+(check (kee-var-p '?) nil)
+(check (kee-var-p 'x) nil)
+(check (kee-match '?x 3 nil) '((?x . 3)))
+(check (kee-match '?x 3 '((?x . 3))) '((?x . 3)))
+(check (kee-match '?x 4 '((?x . 3))) :fail)
+(check (kee-match 'a 'a nil) nil)
+(check (kee-match 'a 'b nil) :fail)
+(check (kee-slot-pattern '(the level of tank.a is ?l)) '(level tank.a ?l))
+(check (kee-slot-pattern '(> ?l 3)) nil)
+(check (kee-class-pattern '(?t is in tanks)) '(?t tanks))
+(check (kee-substitute '(> ?f 90) '((?f . 95))) '(> 95 90))
+(check (fails-p (lambda () (eval '(defrule bad (when (?x is in y) (the a of ?x is b)))))) t)
+
+;;; rules: the plant's, forward
+(kee-example)
+(check (mapcar #'rule-name (kb-rules *kb*)) '(tank-high tank-low tank-normal stop-filling start-filling relieve-pressure pressure-normal))
+(check (get-value 'relief.1 'position) 'closed)        ; the example ran them: 7.5 is under 12
+(check (get-value 'tank.a 'alarm) 'none)
+(check (forward-chain) nil)                            ; nothing more to conclude
+(put-value 'tank.a 'level 4800)
+(check (forward-chain) '((tank.a alarm high tank-high) (pump.1 status off stop-filling) (pump.1 flow 0 stop-filling)))
+(check (get-value 'pump.2 'status) 'fault)             ; a pump with a fault is left alone
+(check (why 'tank.a 'alarm)
+       '("The ALARM of TANK.A is HIGH: rule TANK-HIGH concluded it, because at the time"
+         "  TANK.A is in TANKS" "  the FULLNESS of TANK.A is 96" "  (> 96 90)"))
+(check (first (why 'tank.a 'level)) "The LEVEL of TANK.A is 4800: stored.")
+(check (first (why 'pump.1 'max.pressure)) "The MAX.PRESSURE of PUMP.1 is 16: inherited from CENTRIFUGAL.PUMPS.")
+(check (first (why 'tank.a 'fullness)) "The FULLNESS of TANK.A is 96: computed when asked for.")
+;; a value put by hand has no rule for a reason
+(put-value 'pump.1 'status 'ok)
+(check (first (why 'pump.1 'status)) "The STATUS of PUMP.1 is OK: stored.")
+;; the browser says which rule concluded a value
+(let ((text (mapcar (lambda (l) (apply #'string-append (mapcar #'car l))) (kee-unit-lines (find-unit 'tank.a)))))
+  (check (find "   ALARM:  HIGH    concluded by rule TANK-HIGH" text :test #'string=) "   ALARM:  HIGH    concluded by rule TANK-HIGH"))
+;; a rule defined again replaces the old one
+(defrule tank-high "Now at 95." (if (?t is in tanks) (the fullness of ?t is ?f) (> ?f 95) then (the alarm of ?t is high)))
+(check (length (kb-rules *kb*)) 7)
+(check (rule-comment (find-rule 'tank-high)) "Now at 95.")
+
+;;; rules: backward
+(kee-example)
+(put-value 'pt.1 'reading 13)
+(check (get-value 'relief.1 'position) 'closed)        ; nothing has run the rules yet
+(check (find-value 'relief.1 'position) 'open)          ; asked for, the rule that concludes it runs
+(check (get-value 'relief.1 'position) 'open)
+(check (second (why 'relief.1 'position)) "  the READING of PT.1 is 13")
+(put-value 'tank.b 'level 500)
+(check (query '(the alarm of ?t is ?a)) '(((?t . tank.a) (?a . none)) ((?t . tank.b) (?a . low))))
+(check (query '(the alarm of tank.b is high)) nil)
+(check (query '(?p is in piston.pumps)) '(((?p . pump.2))))
+(check (find-value 'pump.1 'location) 'hall.1)          ; no rule: the value as it is
+;; a rule that needs itself does not go round for ever
+(create-kb 'loop-kb)
+(create-unit 'thing)
+(add-own-slot 'thing 'a :values '(1))
+(defrule a-from-a (if (the a of thing is ?x) (numberp ?x) then (the a of thing is 2)))
+(check (find-value 'thing 'a) 2)
+(check (forward-chain) nil)
+(kee-example)
+
+;;; instruments and the panel, without a process
+(kee-example)
+(let ((d (make-instrument :dial 'pt.1 'reading :min 0 :max 20))
+      (l (make-instrument :lamp 'relief.1 'position :colors '((closed :green) (open :red))))
+      (c (make-instrument :strip-chart 'tank.a 'level :min 0 :max 5000)))
+  (check (instrument-value d) 7.5)
+  (check (instrument-fraction d) 0.375)
+  (check (instrument-title d) "PT.1 READING")
+  (instrument-sample c) (instrument-sample c)
+  (check (instrument-history c) '(3200 3200))
+  (dotimes (i 300) (instrument-sample c))
+  (check (length (instrument-history c)) 200)
+  ;; each kind draws, and leaves ink where it is
+  (let ((b (make-bitmap 200 120)))
+    (dolist (kind '(:dial :thermometer :digital :lamp :slider :strip-chart))
+      (draw-rectangle 0 0 200 120 alu-seta 0 b)
+      (draw-instrument (make-instrument kind 'pt.1 'reading :min 0 :max 20) b 0 0 200 120)
+      (check (list kind (> (let ((n 0)) (dotimes (y 120) (dotimes (x 200) (unless (= 0 (%bitmap-pixel b x y)) (setq n (1+ n))))) n) 200))
+             (list kind t))))
+  ;; a lamp is the colour of its value
+  (let ((b (make-bitmap 100 80)))
+    (draw-instrument l b 0 0 100 80)
+    (check (%bitmap-pixel b 50 (+ 17 1 (max 6 (min 16 (%quotient (- 58 14) 2))))) (ink :green))))
+
+(defvar *p* (make-instance 'kee-panel-window :label "Plant" :x 0 :y 0 :width 520 :height 340 :step #'kee-plant-step
+                           :instruments (mapcar (lambda (s) (apply #'make-instrument s)) *kee-plant-panel*)))
+(setf (window-bitmap *p*) (make-bitmap 520 340))
+(panel-draw *p*)
+(check (every #'instrument-rect (panel-instruments *p*)) t)
+;; no two instruments overlap, and all are inside the window
+(check (let ((ok t) (rs (mapcar #'instrument-rect (panel-instruments *p*))))
+         (dolist (a rs ok)
+           (when (> (+ (second a) (fourth a)) 340) (setq ok nil))
+           (dolist (b rs)
+             (when (and (not (eq a b)) (< (first a) (+ (first b) (third b))) (< (first b) (+ (first a) (third a)))
+                        (< (second a) (+ (second b) (fourth b))) (< (second b) (+ (second a) (fourth a))))
+               (setq ok nil)))))
+       t)
+(check (mapcar #'fifth (panel-buttons *p*)) '(:step :run))
+;; a slider dragged to the right end puts the largest value, and the rules run
+(let* ((i (find-if (lambda (i) (and (eq (instrument-kind i) :slider) (eq (instrument-slot i) 'reading))) (panel-instruments *p*)))
+       (r (instrument-rect i)))
+  (panel-slide *p* i (+ (first r) (third r)))
+  (check (get-value 'pt.1 'reading) 20.0)
+  (check (get-value 'relief.1 'position) 'open)
+  (panel-slide *p* i (first r))
+  (check (get-value 'pt.1 'reading) 0.0)
+  (check (get-value 'relief.1 'position) 'closed)
+  (panel-slide *p* i (+ (first r) 6 4 (round (* 0.5 (- (third r) 12 8)))))
+  (check (get-value 'pt.1 'reading) 10.0))
+(check (panel-instrument-at *p* 1 1) nil)
+;; the plant runs: the pump fills the tank until the rules stop it, then it drains
+(put-value 'tank.a 'level 4000)
+(kee-plant-step)
+(check (get-value 'tank.a 'level) 4150)                ; 300 in, 150 out
+(dotimes (i 3) (kee-plant-step))
+(check (get-value 'tank.a 'alarm) 'high)
+(check (get-value 'pump.1 'status) 'off)
+(let ((l (get-value 'tank.a 'level)))
+  (kee-plant-step)
+  (check (get-value 'tank.a 'level) (- l 150)))
+(dotimes (i 40) (kee-plant-step))
+(check (get-value 'pump.1 'status) 'ok)                 ; nearly empty: started again
+(check (first (why 'pump.1 'status)) "The STATUS of PUMP.1 is OK: rule START-FILLING concluded it, because at the time")
+(check (get-value 'tank.b 'level) 1000)                 ; PUMP.2 has a fault, and TANK.B no outflow
+(kee-example)
+
 (report "kee")

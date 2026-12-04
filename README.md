@@ -186,12 +186,13 @@ Run it: [https://feyerabend.github.io/lantern/geometry.html](https://feyerabend.
 
 KEE, the Knowledge Engineering Environment of IntelliCorp (1983), built
 expert systems on the Lisp Machines from knowledge bases of frames, which
-it called units. Lantern's has the frames so far; rules and instruments
-come next. `build/web/kee.html` opens a small process plant with a
-Listener under it, and `(kee)` or "KEE knowledge bases" in the system menu
-opens it in the other editions.
+it called units, rules over their slots, and instruments that showed the
+values. `build/web/kee.html` opens a small process plant: its knowledge
+base, a panel of its instruments, and a Listener. `(kee)` or "KEE knowledge
+bases" in the system menu opens the browser in the other editions, and
+`(plant-panel)` the instruments.
 
-![KEE: the plant's units as a graph, PUMP.1's slots below it, and a Listener](docs/kee.png)
+![KEE: the plant's units as a graph, PUMP.1's slots, the plant's instruments, and a Listener explaining a rule's conclusion](docs/kee.png)
 
 A unit is a class, a member of classes, or both. A class's *member slots*
 are inherited by its subclasses and become *own slots* of its members, so
@@ -208,6 +209,29 @@ from, and the units named there can be clicked too.
 (get-values 'cs.1 'measures)        ; => (PRESSURE TEMPERATURE), from both its classes
 (put-value 'tank.a 'level 4500)     ; the browser shows it at once
 ```
+
+Rules are written as KEE wrote them, and run forward over the knowledge
+base, or backward from a question; each value a rule concludes keeps its
+reason:
+
+```lisp
+(defrule tank-high
+  "A tank more than 90 per cent full raises its alarm."
+  (if (?t is in tanks) (the fullness of ?t is ?f) (> ?f 90)
+   then (the alarm of ?t is high)))
+
+(forward-chain)                         ; => what the rules concluded
+(find-value 'relief.1 'position)        ; backward: the rules that conclude it
+(query '(the alarm of ?t is high))      ; => the tanks whose alarm is high
+(explain 'pump.1 'status)               ; the rule, and its premises at the time
+```
+
+The panel shows slots as a dial, a thermometer, lamps, a digital readout
+and a strip chart, and sets them with sliders. Run (or Step) runs the
+plant a minute at a time: the pump fills the tank, a rule stops it when
+the tank is nearly full, another starts it again when it is nearly empty,
+and the strip chart draws the level going up and down. Dragging the
+pressure slider past 12 bar opens the relief valve, by rule.
 
 Run it: [https://feyerabend.github.io/lantern/kee.html](https://feyerabend.github.io/lantern/kee.html).
 

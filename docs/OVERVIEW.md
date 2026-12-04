@@ -273,10 +273,10 @@ the model as a Wavefront `.obj` file.
 
 KEE (IntelliCorp, 1983) was a tool for building expert systems: knowledge
 bases of frames, called units, with rules over their slots and pictures of
-their values. Lantern's, in `world/kee.lisp`, has the frames; the rules
-and the instruments (gauges, dials, sliders tied to slots) are to come.
+their values. Lantern's, in `world/kee.lisp`, has all three: the frames,
+the rules, and instruments tied to slots.
 
-![KEE: a knowledge base as a graph, a unit's slots, a Listener.](kee.png)
+![KEE: a knowledge base as a graph, a unit's slots, the plant's instruments, a Listener.](kee.png)
 
 The terms are KEE's. A unit can be a class, a member of classes, or both,
 and has *own slots*, which describe it, and, as a class, *member slots*,
@@ -296,7 +296,30 @@ read and change slots; `create-kb`, `create-unit`, `add-own-slot` and
 (a solid line to a subclass, a dotted one to a member; drag it to move it),
 shows a unit's slots below with where each value comes from, and redraws
 when anything changes. The example is a small process plant of pumps,
-tanks, valves and sensors, ready for the rules and instruments.
+tanks, valves and sensors.
+
+A rule is `(if premise ... then conclusion ...)`. A premise is `(the SLOT
+of UNIT is VALUE)`, `(UNIT is in CLASS)`, or a Lisp form; `?name`
+variables match units and values, the same one wherever they appear. A
+conclusion `(the SLOT of UNIT is VALUE)` stores the value with the rule and
+the variables as its reason. `forward-chain` tries every rule on every way
+its premises can be matched, again until nothing new is concluded.
+`find-value` chains backward: it tries the rules that conclude the slot,
+proving their premises the same way (a slot already being proved is taken
+as it is, so a rule that needs itself does not loop). `query` asks a
+premise backward, and `why` and `explain` give the rule and its premises as
+they were when it fired. Nothing is retracted when a premise stops being
+true, as in KEE's rule system without its truth maintenance: the plant has
+a rule for each way back.
+
+The instruments, after KEE's ActiveImages, are a dial, a thermometer, a
+digital readout, a lamp, a slider and a strip chart, each tied to a slot of
+a unit and laid out on a panel window that redraws when the knowledge base
+changes. A slider puts the value it is dragged to and runs the rules
+forward. The plant's panel has Run and Step, which simulate it a minute at
+a time (`kee-plant-step`) and then run the rules: the tank fills, STOP-FILLING
+stops the pump at 90 per cent, START-FILLING starts it at 10, and the strip
+chart draws the saw.
 
 ## Keyboard
 
@@ -343,7 +366,7 @@ tanks, valves and sensors, ready for the rules and instruments.
 | Document Examiner | Markdown read into topics, pages laid out, lookup, links | `world/docex.lisp` |
 | S-Paint | canvas, brushes, shapes, fill, palette, .bmp | `world/paint.lisp` |
 | S-Geometry | meshes, camera, painter's algorithm, shading, .obj | `world/geometry.lisp` |
-| KEE | units, own and member slots, facets, inheritance, the graph browser | `world/kee.lisp` |
+| KEE | units, slots, facets, inheritance, rules, instruments, the browser | `world/kee.lisp` |
 | Host | canvas, keyboard and mouse, zoom, the edition | `host/host.js` |
 
 **Boot.** The interpreter runs `boot.lisp` and `compiler.lisp`. The compiler
@@ -489,7 +512,7 @@ A Lisp-2 in the MacLisp / Lisp Machine Lisp tradition, with Common Lisp names:
 | M24 S-Paint: painting on the colour screen, `paint.html` | done |
 | M25 S-Geometry: shapes in 3D, wire, hidden and shaded, `geometry.html` | done |
 | M26 KEE, part 1: units, slots and inheritance, the graph browser, `kee.html` | done |
-| M27 KEE, part 2: rules forward and backward, instruments on slots | next |
+| M27 KEE, part 2: rules forward and backward, instruments on slots | done |
 
 ## Building and running
 
