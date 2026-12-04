@@ -904,7 +904,7 @@ P(p_real_time) { (void)a; (void)n; return MAKE_FIX((fixnum_t)lisp_now_ms); }
 
 /* graphics, events, host (gprims.c) */
 #define G(name) obj name(obj *a, int n);
-G(gp_bitblt) G(gp_draw_rect) G(gp_draw_char) G(gp_pixel) G(gp_screen_width) G(gp_screen_height)
+G(gp_bitblt) G(gp_draw_rect) G(gp_fill_polygon) G(gp_draw_char) G(gp_pixel) G(gp_screen_width) G(gp_screen_height)
 G(gp_make_bytes) G(gp_pack_bits) G(gp_next_event) G(gp_wait) G(gp_host_write) G(gp_host_fresh_line)
 G(gp_world_changed) G(gp_heap_stats) G(gp_read_from_string) G(gp_logand) G(gp_logior)
 G(gp_logxor) G(gp_ash) G(gp_integer_length) G(gp_logcount) G(gp_process_yield) G(gp_process_sleep) G(gp_store_conditional)
@@ -1042,6 +1042,7 @@ const prim_t prims[] = {
 
     { "BITBLT", gp_bitblt, 9, 9 },
     { "%DRAW-RECTANGLE", gp_draw_rect, 6, 7 },
+    { "%FILL-POLYGON", gp_fill_polygon, 7, 7 },
     { "%DRAW-CHAR", gp_draw_char, 5, 6 },
     { "%BITMAP-PIXEL", gp_pixel, 3, 3 },
     { "%SCREEN-WIDTH", gp_screen_width, 0, 0 },

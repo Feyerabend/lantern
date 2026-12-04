@@ -85,8 +85,9 @@ A window system, drawn entirely by Lisp (`world/windows.lisp`):
   [lisp.html](https://feyerabend.github.io/lantern/lisp.html),
   [plexi.html](https://feyerabend.github.io/lantern/plexi.html),
   [macsyma.html](https://feyerabend.github.io/lantern/macsyma.html),
-  [docex.html](https://feyerabend.github.io/lantern/docex.html) and
-  [paint.html](https://feyerabend.github.io/lantern/paint.html).
+  [docex.html](https://feyerabend.github.io/lantern/docex.html),
+  [paint.html](https://feyerabend.github.io/lantern/paint.html) and
+  [geometry.html](https://feyerabend.github.io/lantern/geometry.html).
 - **Peek** (system menu): the processes with what they wait for and how much
   of the machine each uses, the windows, and memory, refreshed every second.
   Mouse-R on a process or window offers Kill Process, Select Window and so on.
@@ -98,8 +99,9 @@ A window system, drawn entirely by Lisp (`world/windows.lisp`):
   or `(plexi)`) is a neural network editor, **Macsyma** (system menu,
   or `(macsyma)`) does symbolic mathematics, and the **Document Examiner**
   (system menu, or `(document-examiner)`) reads these documents on the
-  machine, and **S-Paint** (system menu, or `(s-paint)`) paints on the
-  colour screen; see below.
+  machine, **S-Paint** (system menu, or `(s-paint)`) paints on the
+  colour screen, and **S-Geometry** (system menu, or `(s-geometry)`) models
+  shapes in three dimensions; see below.
 
 **The world is saved.** About 1.5 s after each command, the whole Lisp
 world (every function, variable and object, the Listener's text, and every
@@ -244,6 +246,27 @@ fills a row at a time. The window system gained what this needed: a window
 whose `window-click` answers `:track` is told where the mouse goes
 (`window-track`) until the button is let go (`window-release`).
 
+## S-Geometry
+
+S-Geometry, also from the Graphics Division, built the 3D models that
+S-Render rendered and S-Dynamics animated. Lantern's, in
+`world/geometry.lisp`, keeps a few solid shapes on a ground and draws them
+through a camera that turns about the middle of it, in perspective.
+
+![S-Geometry: six shapes, shaded.](geometry.png)
+
+A shape is a mesh of faces, each going round anticlockwise seen from
+outside, so a face turned away from the camera can be left out. The faces
+that remain are drawn far ones first (the painter's algorithm), so a nearer
+face covers a farther one: filled with paper and outlined in the Hidden
+view, or in one of ten shades of the shape's colour in the Shaded view, by
+how squarely the face looks at a lamp above and to the left of the camera.
+The Wire view draws every edge. Rows of a face are filled by a kernel
+primitive, `%fill-polygon`, which brought a frame from 37 ms to 9 ms.
+Mouse-L picks the face drawn last under the mouse; dragging a shape moves
+it over the ground, dragging anything else turns the camera. Save writes
+the model as a Wavefront `.obj` file.
+
 ## Keyboard
 
 | Lisp Machine key | Here |
@@ -288,6 +311,7 @@ whose `window-click` answers `:track` is told where the mouse goes
 | Macsyma | its language, simplifier, calculus, the 2D window | `world/macsyma.lisp` |
 | Document Examiner | Markdown read into topics, pages laid out, lookup, links | `world/docex.lisp` |
 | S-Paint | canvas, brushes, shapes, fill, palette, .bmp | `world/paint.lisp` |
+| S-Geometry | meshes, camera, painter's algorithm, shading, .obj | `world/geometry.lisp` |
 | Host | canvas, keyboard and mouse, zoom, the edition | `host/host.js` |
 
 **Boot.** The interpreter runs `boot.lisp` and `compiler.lisp`. The compiler
@@ -431,6 +455,7 @@ A Lisp-2 in the MacLisp / Lisp Machine Lisp tradition, with Common Lisp names:
 | M22 Products loaded on use; Macsyma's `ratsimp`, `factor`, `limit`, `plot2d` and scrolling; large fonts, and font rasters in bits | done |
 | M23 The Document Examiner: Lantern's documents read on the machine, `docex.html` | done |
 | M24 S-Paint: painting on the colour screen, `paint.html` | done |
+| M25 S-Geometry: shapes in 3D, wire, hidden and shaded, `geometry.html` | done |
 
 ## Building and running
 

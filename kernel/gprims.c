@@ -116,6 +116,58 @@ P(gp_bitblt)
     return NIL;
 }
 
+/* (%fill-polygon points ink bitmap clip-x clip-y clip-w clip-h): a convex
+ * polygon, POINTS a list of (x y), filled with INK inside the clip rectangle.
+ * A row at y is filled between the leftmost and rightmost edge crossing it,
+ * as S-Geometry's faces are drawn (world/geometry.lisp). */
+P(gp_fill_polygon)
+{
+    (void)n;
+    surf_t dst;
+    enum { MAXP = 64 };
+    int px[MAXP], py[MAXP], np = 0;
+    for (obj l = a[0]; CONSP(l); l = CDR(l)) {
+        obj p = CAR(l);
+        NEED(CONSP(p) && FIXNUMP(CAR(p)) && CONSP(CDR(p)) && FIXNUMP(CAR(CDR(p))), "Not a point:", p);
+        NEED(np < MAXP, "Too many points:", a[0]);
+        px[np] = (int)FIX(CAR(p)); py[np] = (int)FIX(CAR(CDR(p))); np++;
+    }
+    NEED(FIXNUMP(a[1]) && FIX(a[1]) >= 0 && FIX(a[1]) <= 255, "Bad ink:", a[1]);
+    NEED(surface(a[2], &dst), "Not a bitmap:", a[2]);
+    for (int i = 3; i < 7; i++) NEED_FIX(a[i]);
+    if (np == 0) return NIL;
+    int cx0 = (int)FIX(a[3]), cy0 = (int)FIX(a[4]);
+    int cx1 = cx0 + (int)FIX(a[5]) - 1, cy1 = cy0 + (int)FIX(a[6]) - 1;
+    if (cx0 < 0) cx0 = 0;
+    if (cy0 < 0) cy0 = 0;
+    if (cx1 >= dst.w) cx1 = dst.w - 1;
+    if (cy1 >= dst.h) cy1 = dst.h - 1;
+    int ymin = py[0], ymax = py[0];
+    for (int i = 1; i < np; i++) { if (py[i] < ymin) ymin = py[i]; if (py[i] > ymax) ymax = py[i]; }
+    if (ymin < cy0) ymin = cy0;
+    if (ymax > cy1) ymax = cy1;
+    uint8_t ink = (uint8_t)FIX(a[1]);
+    for (int y = ymin; y <= ymax; y++) {
+        int xl = 0, xr = -1, any = 0;
+        for (int i = 0; i < np; i++) {
+            int j = i + 1 == np ? 0 : i + 1;
+            int y0 = py[i], y1 = py[j];
+            if (y0 == y1 || y < (y0 < y1 ? y0 : y1) || y > (y0 < y1 ? y1 : y0)) continue;
+            int x = px[i] + (int)((long long)(y - y0) * (px[j] - px[i]) / (y1 - y0));
+            if (!any || x < xl) xl = x;
+            if (!any || x > xr) xr = x;
+            any = 1;
+        }
+        if (!any) continue;
+        if (xl < cx0) xl = cx0;
+        if (xr > cx1) xr = cx1;
+        if (xl > xr) continue;
+        if (dst.screen) fb_dirty = 1;
+        memset(dst.p + y * dst.w + xl, ink, (__SIZE_TYPE__)(xr - xl + 1));
+    }
+    return NIL;
+}
+
 /* (%draw-rectangle width height x y alu ink &optional (bitmap :screen)) */
 P(gp_draw_rect)
 {

@@ -161,7 +161,28 @@ picture.
 
 Run it: [https://feyerabend.github.io/lantern/paint.html](https://feyerabend.github.io/lantern/paint.html).
 
-Plexi, Macsyma, the Document Examiner and S-Paint are Lantern's *layered products*, as Symbolics
+## S-Geometry
+
+S-Geometry was S-Paint's companion: the Graphics Division's modelling
+program, whose models went on to S-Render and S-Dynamics. Lantern's places
+solid shapes on a ground and looks at them through a camera that turns
+about them. `build/web/geometry.html` starts with a few shapes on the
+colour screen, and `(s-geometry)` or "S-Geometry" in the system menu opens
+it in the other editions.
+
+![S-Geometry: a cube, a sphere, a cone, a cylinder, a torus and a pyramid, shaded, on a ground grid](docs/geometry.png)
+
+The panel adds cubes, pyramids, cylinders, cones, spheres and tori, and
+shows them as wire frames, with hidden lines taken away, or shaded by a
+lamp. Mouse-L on a shape selects it, and dragged it moves it over the
+ground; dragged anywhere else it turns the view. The commands make the
+selected shape bigger, smaller, taller or flatter, turn or delete it, move
+the camera, set the view spinning, and Save downloads the model as a
+Wavefront `.obj` file.
+
+Run it: [https://feyerabend.github.io/lantern/geometry.html](https://feyerabend.github.io/lantern/geometry.html).
+
+Plexi, Macsyma, the Document Examiner, S-Paint and S-Geometry are Lantern's *layered products*, as Symbolics
 called the programs it sold to run on Genera. A product is loaded the first
 time it is used, so the machine boots without them; `(load-product
 :macsyma)` loads one at once. [PRODUCTS.md](PRODUCTS.md) is the plan for
@@ -209,7 +230,7 @@ Run Plexi, in colour: [https://feyerabend.github.io/lantern/plexi.html](https://
 | Folder | Description |
 |---|---|
 | `kernel/` | the C kernel: memory, garbage collector, reader, printer, interpreter, VM, graphics, files |
-| `world/` | the Lisp world, loaded in order at boot: compiler, objects, Common Lisp, windows and tools; the products (Plexi, Macsyma, the Document Examiner, S-Paint) are loaded when first used |
+| `world/` | the Lisp world, loaded in order at boot: compiler, objects, Common Lisp, windows and tools; the products (Plexi, Macsyma, the Document Examiner, S-Paint, S-Geometry) are loaded when first used |
 | `host/` | the browser side (`host.js`, `index.html`) and the native REPL |
 | `fonts/` | the bitmap font, as text |
 | `tests/` | the Lisp test suites and the screen tests |

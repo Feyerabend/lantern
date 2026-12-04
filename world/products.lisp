@@ -129,3 +129,7 @@
 (defproduct :paint :title "S-Paint" :menu "S-Paint"
             :file "paint.lisp" :start s-paint :edition s-paint-edition
             :autoload (find-paint-window))
+
+(defproduct :geometry :title "S-Geometry" :menu "S-Geometry"
+            :file "geometry.lisp" :start s-geometry :edition s-geometry-edition
+            :autoload (find-geometry-window))

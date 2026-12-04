@@ -744,6 +744,56 @@ int main(int argc, char **argv)
     direct("(kill-window (find-paint-window))");
     frames(10);
 
+    /* ---- S-Geometry: shapes added from the panel, moved and turned with the mouse ---- */
+    direct("(s-geometry)");
+    for (int i = 0; i < 200; i++) {
+        frames(5);
+        if (direct("(let ((w (find-geometry-window))) (and w (geo-hits w) t))") != NIL) break;
+    }
+    fails += check(direct("(if (eq (find-geometry-window) *selected-window*) 1 0)") == MAKE_FIX(1),
+                   "(s-geometry) opens S-Geometry, with shapes on the ground");
+    direct("(setq *geo-yaw-before* (geo-yaw (find-geometry-window)))");
+    {
+        obj at = direct("(let* ((w (find-geometry-window)) (r (geo-view-rect w)))"
+                        "  (list (+ (window-x w) (first r) 10) (+ (window-y w) (second r) 10)))");
+        if (CONSP(at)) {
+            int x = (int)FIX(CAR(at)), y = (int)FIX(CAR(CDR(at)));
+            drag(x, y, x + 100, y);
+            frames(20);
+        }
+    }
+    fails += check(direct("(if (> (abs (- (geo-yaw (find-geometry-window)) *geo-yaw-before*)) 0.5) 1 0)") == MAKE_FIX(1),
+                   "Mouse-L dragged over the ground turns the view");
+    click_at(direct("(let* ((w (find-geometry-window))"
+                    "       (h (find '(:add :sphere) (geo-hits w) :key (lambda (h) (nthcdr 4 h)) :test #'equal)))"
+                    "  (list (+ (window-x w) (first h) 4) (+ (window-y w) (second h) 4)))"), 0);
+    frames(20);
+    fails += check(direct("(let ((w (find-geometry-window)))"
+                          "  (if (and (= 7 (length (geo-objects w))) (eq :sphere (geo-shape (geo-selected w)))) 1 0))") == MAKE_FIX(1),
+                   "Mouse-L on Sphere in the panel adds a sphere, selected");
+    direct("(setq *geo-before* (let ((o (geo-selected (find-geometry-window)))) (list (geo-x o) (geo-z o))))");
+    {
+        /* the middle of the sphere's front face */
+        obj at = direct("(let* ((w (find-geometry-window)) (o (geo-selected w))"
+                        "       (f (cdr (car (last (remove-if-not (lambda (f) (eq (car f) o)) (geo-faces w))))))"
+                        "       (n (length f)))"
+                        "  (list (+ (window-x w) (round (reduce #'+ (mapcar #'first f)) n))"
+                        "        (+ (window-y w) (round (reduce #'+ (mapcar #'second f)) n))))");
+        if (CONSP(at)) {
+            int x = (int)FIX(CAR(at)), y = (int)FIX(CAR(CDR(at)));
+            drag(x, y, x + 80, y);
+            frames(20);
+        }
+    }
+    fails += check(direct("(let ((w (find-geometry-window)))"
+                          "  (if (and (eq :sphere (geo-shape (geo-selected w)))"
+                          "           (let ((o (geo-selected w)))"
+                          "             (> (+ (abs (- (geo-x o) (first *geo-before*))) (abs (- (geo-z o) (second *geo-before*)))) 0.3))) 1 0))") == MAKE_FIX(1),
+                   "Mouse-L dragged on the sphere moves it over the ground");
+    fails += check(direct("(if *drag* 1 0)") == MAKE_FIX(0), "and letting go ends the drag");
+    direct("(kill-window (find-geometry-window))");
+    frames(10);
+
     int accepted = 0;
     for (int i = 0; i < 5000; i++) accepted += kernel_post_event(EV_MOUSE_MOVE, 760, 300, 0);
     fails += check(accepted == 4096, "the event queue holds 4096 events and rejects the rest");

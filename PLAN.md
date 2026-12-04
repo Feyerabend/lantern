@@ -1162,6 +1162,29 @@ the preface in [docs/PREFACE.md](docs/PREFACE.md), into the manual,
   - **Tests:** `tests/lisp/paint.lisp` (37 checks: fill, shapes, strokes,
     undo, shapes on release, the edges, the eraser, the panel, a larger
     window, the .bmp). The screen test drags a stroke with the mouse.
+- **M25 — done (2026-12-04).** S-Geometry, after the Symbolics Graphics
+  Division's modeller (`world/geometry.lisp`, PRODUCTS.md).
+  - **Shapes:** cube, pyramid, cylinder, cone, sphere and torus, as meshes
+    whose faces are turned outwards when built (each face checked against
+    a point inside the shape). An object has a place on the ground, a
+    size, a height and a turn, and a colour with a ramp of ten shades.
+  - **The camera** turns about the middle of the ground (yaw, pitch) at a
+    distance, in perspective; lines that pass behind it are cut.
+  - **Drawing:** Wire draws every edge; Hidden and Shaded leave out the
+    faces turned away and draw the rest far ones first (the painter's
+    algorithm), Hidden in paper with outlines, Shaded by a lamp. A new
+    kernel primitive, `%fill-polygon`, fills a convex polygon row by row:
+    a frame went from 37 ms to 9 ms (native).
+  - **The mouse:** a shape is picked by the face drawn last under the
+    mouse; dragged, it moves over the ground, across the screen and away
+    from the camera; dragging elsewhere turns the view. Spin turns it by
+    the time since the last frame. Save writes a Wavefront `.obj` file.
+  - **The edition:** `geometry.html`, with six shapes to start with, as in
+    `docs/geometry.png`.
+  - **Tests:** `tests/lisp/geometry.lisp` (69 checks: closed meshes, faces
+    outwards, the polygon fill, the camera, the faces seen, picking,
+    dragging, the commands, the panel, the .obj). The screen test turns the
+    view, adds a sphere from the panel and drags it.
 
 ## Vision
 
@@ -1513,6 +1536,15 @@ Lantern is 1.0:
 - `paint.html`, its edition.
 - **Done when:** a stroke dragged with the mouse paints all along the way,
   the shapes and fill work, and the picture can be saved.
+
+### M25 — S-Geometry (done)
+- Solid shapes on a ground, a camera that turns about them, perspective.
+- Wire, hidden-line and shaded views; shapes picked, moved and changed with
+  the mouse; models saved as `.obj` files.
+- `geometry.html`, its edition.
+- **Done when:** the shapes show in the three views, a shape dragged moves
+  over the ground, a drag elsewhere turns the view, and the model can be
+  saved.
 
 ## Repository layout (proposed)
 

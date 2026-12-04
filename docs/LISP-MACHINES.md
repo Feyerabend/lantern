@@ -297,7 +297,7 @@ source and read into topics the first time it is opened; the original's
 were compiled records. A link follows to a topic or a source file, and a
 Lisp name in the text goes to its definition in Zmacs.
 
-### 3.16 Applications: S-Paint
+### 3.16 Applications: S-Paint and S-Geometry
 
 The **Symbolics Graphics Division** sold the S-Products from the mid 1980s:
 S-Paint, S-Geometry, S-Render and S-Dynamics, which ran on the colour
@@ -306,6 +306,9 @@ animation. S-Paint was the paint program among them.
 
 *Lantern:* its S-Paint (M24, `world/paint.lisp`) is a small paint program
 with brushes, shapes, fill and a palette, on the colour screen's inks.
+Its S-Geometry (M25, `world/geometry.lisp`) puts solid shapes on a ground,
+seen through a camera that turns with the mouse, as wire frames, with
+hidden lines removed, or shaded.
 
 ---
 
