@@ -310,6 +310,21 @@ Its S-Geometry (M25, `world/geometry.lisp`) puts solid shapes on a ground,
 seen through a camera that turns with the mouse, as wire frames, with
 hidden lines removed, or shaded.
 
+### 3.17 Applications: KEE
+
+**KEE**, the Knowledge Engineering Environment, was IntelliCorp's tool for
+building expert systems, first sold in 1983 for the Symbolics and Xerox
+machines. A knowledge base was a graph of frames called units, each a
+class, a member of classes, or both, with own and member slots whose
+facets said what values they could take and how they were inherited.
+Rules reasoned over the slots, and ActiveImages showed their values as
+gauges and dials. KEE was used for diagnosis, planning and process
+control, and later moved to workstations and Common Lisp.
+
+*Lantern:* its KEE (M26, `world/kee.lisp`) has KEE's units, slots, facets
+and inheritance, and a browser that draws the knowledge base as a graph;
+rules and instruments are the next part.
+
 ---
 
 ## 4. The language: Lisp Machine Lisp vs. this Lisp

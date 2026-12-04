@@ -182,7 +182,36 @@ Wavefront `.obj` file.
 
 Run it: [https://feyerabend.github.io/lantern/geometry.html](https://feyerabend.github.io/lantern/geometry.html).
 
-Plexi, Macsyma, the Document Examiner, S-Paint and S-Geometry are Lantern's *layered products*, as Symbolics
+## KEE
+
+KEE, the Knowledge Engineering Environment of IntelliCorp (1983), built
+expert systems on the Lisp Machines from knowledge bases of frames, which
+it called units. Lantern's has the frames so far; rules and instruments
+come next. `build/web/kee.html` opens a small process plant with a
+Listener under it, and `(kee)` or "KEE knowledge bases" in the system menu
+opens it in the other editions.
+
+![KEE: the plant's units as a graph, PUMP.1's slots below it, and a Listener](docs/kee.png)
+
+A unit is a class, a member of classes, or both. A class's *member slots*
+are inherited by its subclasses and become *own slots* of its members, so
+PUMP.1 gets its maximum pressure from CENTRIFUGAL.PUMPS and its status
+from EQUIPMENT. Slots have facets: a value class, a cardinality, an
+inheritance role (the nearest values, or the union of all of them), and
+`if-needed`, which computes a value when none is stored. The browser draws
+the knowledge base as a graph, a solid line to a subclass and a dotted one
+to a member. Mouse-L on a unit shows its slots and where each value comes
+from, and the units named there can be clicked too.
+
+```lisp
+(get-value 'pump.2 'max.pressure)   ; => 40, from PISTON.PUMPS
+(get-values 'cs.1 'measures)        ; => (PRESSURE TEMPERATURE), from both its classes
+(put-value 'tank.a 'level 4500)     ; the browser shows it at once
+```
+
+Run it: [https://feyerabend.github.io/lantern/kee.html](https://feyerabend.github.io/lantern/kee.html).
+
+Plexi, Macsyma, the Document Examiner, S-Paint, S-Geometry and KEE are Lantern's *layered products*, as Symbolics
 called the programs it sold to run on Genera. A product is loaded the first
 time it is used, so the machine boots without them; `(load-product
 :macsyma)` loads one at once. [PRODUCTS.md](PRODUCTS.md) is the plan for
@@ -223,14 +252,14 @@ Run Plexi, in colour: [https://feyerabend.github.io/lantern/plexi.html](https://
   and how each part of Lantern compares with them.
 - [PLAN.md](PLAN.md): how it was built, milestone by milestone.
 - [PRODUCTS.md](PRODUCTS.md): the layered products: Plexi and Macsyma, and
-  the Document Examiner, KEE and others to come.
+  the Document Examiner, S-Paint, S-Geometry, KEE and others to come.
 
 ## The source
 
 | Folder | Description |
 |---|---|
 | `kernel/` | the C kernel: memory, garbage collector, reader, printer, interpreter, VM, graphics, files |
-| `world/` | the Lisp world, loaded in order at boot: compiler, objects, Common Lisp, windows and tools; the products (Plexi, Macsyma, the Document Examiner, S-Paint, S-Geometry) are loaded when first used |
+| `world/` | the Lisp world, loaded in order at boot: compiler, objects, Common Lisp, windows and tools; the products (Plexi, Macsyma, the Document Examiner, S-Paint, S-Geometry, KEE) are loaded when first used |
 | `host/` | the browser side (`host.js`, `index.html`) and the native REPL |
 | `fonts/` | the bitmap font, as text |
 | `tests/` | the Lisp test suites and the screen tests |

@@ -86,8 +86,9 @@ A window system, drawn entirely by Lisp (`world/windows.lisp`):
   [plexi.html](https://feyerabend.github.io/lantern/plexi.html),
   [macsyma.html](https://feyerabend.github.io/lantern/macsyma.html),
   [docex.html](https://feyerabend.github.io/lantern/docex.html),
-  [paint.html](https://feyerabend.github.io/lantern/paint.html) and
-  [geometry.html](https://feyerabend.github.io/lantern/geometry.html).
+  [paint.html](https://feyerabend.github.io/lantern/paint.html),
+  [geometry.html](https://feyerabend.github.io/lantern/geometry.html) and
+  [kee.html](https://feyerabend.github.io/lantern/kee.html).
 - **Peek** (system menu): the processes with what they wait for and how much
   of the machine each uses, the windows, and memory, refreshed every second.
   Mouse-R on a process or window offers Kill Process, Select Window and so on.
@@ -100,8 +101,9 @@ A window system, drawn entirely by Lisp (`world/windows.lisp`):
   or `(macsyma)`) does symbolic mathematics, and the **Document Examiner**
   (system menu, or `(document-examiner)`) reads these documents on the
   machine, **S-Paint** (system menu, or `(s-paint)`) paints on the
-  colour screen, and **S-Geometry** (system menu, or `(s-geometry)`) models
-  shapes in three dimensions; see below.
+  colour screen, **S-Geometry** (system menu, or `(s-geometry)`) models
+  shapes in three dimensions, and **KEE** (system menu, or `(kee)`) keeps
+  knowledge bases of frames; see below.
 
 **The world is saved.** About 1.5 s after each command, the whole Lisp
 world (every function, variable and object, the Listener's text, and every
@@ -267,6 +269,35 @@ Mouse-L picks the face drawn last under the mouse; dragging a shape moves
 it over the ground, dragging anything else turns the camera. Save writes
 the model as a Wavefront `.obj` file.
 
+## KEE
+
+KEE (IntelliCorp, 1983) was a tool for building expert systems: knowledge
+bases of frames, called units, with rules over their slots and pictures of
+their values. Lantern's, in `world/kee.lisp`, has the frames; the rules
+and the instruments (gauges, dials, sliders tied to slots) are to come.
+
+![KEE: a knowledge base as a graph, a unit's slots, a Listener.](kee.png)
+
+The terms are KEE's. A unit can be a class, a member of classes, or both,
+and has *own slots*, which describe it, and, as a class, *member slots*,
+which describe its members: a member slot is a member slot of every
+subclass and an own slot of every member, with the class's values unless a
+nearer class or the member has its own. Each slot has facets: the value
+class its values must belong to (a type, `(:one-of ...)`, or
+`(:member-of class)`), the cardinality, the inheritance role (`:override`,
+the nearest values; `:union`, all of them), and `if-needed`, a function
+that computes a value when none is stored. Units are plain objects rather
+than CLOS classes, because a KEE class is itself a unit with slots of its
+own and can be changed while its members exist.
+
+`get-value`, `get-values`, `put-value`, `put-values` and `remove-values`
+read and change slots; `create-kb`, `create-unit`, `add-own-slot` and
+`add-member-slot` build a knowledge base. The browser draws it as a graph
+(a solid line to a subclass, a dotted one to a member; drag it to move it),
+shows a unit's slots below with where each value comes from, and redraws
+when anything changes. The example is a small process plant of pumps,
+tanks, valves and sensors, ready for the rules and instruments.
+
 ## Keyboard
 
 | Lisp Machine key | Here |
@@ -312,6 +343,7 @@ the model as a Wavefront `.obj` file.
 | Document Examiner | Markdown read into topics, pages laid out, lookup, links | `world/docex.lisp` |
 | S-Paint | canvas, brushes, shapes, fill, palette, .bmp | `world/paint.lisp` |
 | S-Geometry | meshes, camera, painter's algorithm, shading, .obj | `world/geometry.lisp` |
+| KEE | units, own and member slots, facets, inheritance, the graph browser | `world/kee.lisp` |
 | Host | canvas, keyboard and mouse, zoom, the edition | `host/host.js` |
 
 **Boot.** The interpreter runs `boot.lisp` and `compiler.lisp`. The compiler
@@ -456,6 +488,8 @@ A Lisp-2 in the MacLisp / Lisp Machine Lisp tradition, with Common Lisp names:
 | M23 The Document Examiner: Lantern's documents read on the machine, `docex.html` | done |
 | M24 S-Paint: painting on the colour screen, `paint.html` | done |
 | M25 S-Geometry: shapes in 3D, wire, hidden and shaded, `geometry.html` | done |
+| M26 KEE, part 1: units, slots and inheritance, the graph browser, `kee.html` | done |
+| M27 KEE, part 2: rules forward and backward, instruments on slots | next |
 
 ## Building and running
 

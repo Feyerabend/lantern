@@ -794,6 +794,32 @@ int main(int argc, char **argv)
     direct("(kill-window (find-geometry-window))");
     frames(10);
 
+    /* ---- KEE: the example knowledge base, a unit clicked in the graph, a value followed ---- */
+    direct("(kee)");
+    for (int i = 0; i < 200; i++) {
+        frames(5);
+        if (direct("(let ((w (find-kee-window))) (and w (kee-nodes w) t))") != NIL) break;
+    }
+    fails += check(direct("(if (and (eq (find-kee-window) *selected-window*) (= 20 (length (kee-nodes (find-kee-window))))) 1 0)") == MAKE_FIX(1),
+                   "(kee) opens the browser on the example knowledge base");
+    click_at(direct("(let* ((w (find-kee-window)) (n (kee-node w (find-unit 'pump.2))))"
+                    "  (list (+ (window-x w) (second n) 4) (+ (window-y w) (third n) 4)))"), 0);
+    frames(20);
+    fails += check(direct_is("(string (unit-name (kee-unit (find-kee-window))))", "PUMP.2"),
+                   "Mouse-L on a unit in the graph shows its slots");
+    click_at(direct("(let* ((w (find-kee-window))"
+                    "       (h (find-if (lambda (h) (eq (nthcdr 4 h) (find-unit 'piston.pumps))) (kee-hits w))))"
+                    "  (list (+ (window-x w) (first h) 4) (+ (window-y w) (second h) 4)))"), 0);
+    frames(20);
+    fails += check(direct_is("(string (unit-name (kee-unit (find-kee-window))))", "PISTON.PUMPS"),
+                   "Mouse-L on a value that names a unit goes to it");
+    direct("(add-member-slot 'piston.pumps 'stroke :values '(120))");
+    frames(20);
+    fails += check(direct("(if (= (kee-seen (find-kee-window)) *kee-changes*) 1 0)") == MAKE_FIX(1),
+                   "a slot added from Lisp is shown at once");
+    direct("(kill-window (find-kee-window))");
+    frames(10);
+
     int accepted = 0;
     for (int i = 0; i < 5000; i++) accepted += kernel_post_event(EV_MOUSE_MOVE, 760, 300, 0);
     fails += check(accepted == 4096, "the event queue holds 4096 events and rejects the rest");

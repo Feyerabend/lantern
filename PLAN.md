@@ -1185,6 +1185,26 @@ the preface in [docs/PREFACE.md](docs/PREFACE.md), into the manual,
     outwards, the polygon fill, the camera, the faces seen, picking,
     dragging, the commands, the panel, the .obj). The screen test turns the
     view, adds a sphere from the panel and drags it.
+- **M26 — done (2026-12-04).** KEE, part 1: the frames (`world/kee.lisp`,
+  PRODUCTS.md).
+  - **Units** in knowledge bases: a unit is a class, a member of classes,
+    or both, with own slots and member slots. A member slot is inherited
+    as a member slot by subclasses and as an own slot by members.
+  - **Facets:** value class (a type, `(:one-of ...)`, `(:member-of
+    class)`), cardinality, inheritance role (`:override`, `:union`), and
+    `if-needed`. Values are checked when stored.
+  - **The browser:** the knowledge base as a graph, left to right, a solid
+    line to a subclass and a dotted one to a member, dragged to move it;
+    the unit clicked on, below, with each slot's values and where they come
+    from, the units named in it clickable. It redraws when anything
+    changes (`*kee-changes*`), ready for the instruments.
+  - **The example:** a process plant of pumps, tanks, valves and sensors;
+    COMBINED.SENSORS has two superclasses. `kee.html` shows it with a
+    Listener under the browser.
+  - **Tests:** `tests/lisp/kee.lisp` (82 checks: the class graph, override
+    and union, own values, value classes, cardinality, if-needed, the
+    example, the layout, clicks, dragging, changes seen). The screen test
+    clicks a unit and a value naming another.
 
 ## Vision
 
@@ -1545,6 +1565,19 @@ Lantern is 1.0:
 - **Done when:** the shapes show in the three views, a shape dragged moves
   over the ground, a drag elsewhere turns the view, and the model can be
   saved.
+
+### M26 — KEE, part 1: frames (done)
+- Knowledge bases of units, own and member slots, facets, inheritance.
+- A browser: the graph, and a unit's slots with where each value comes from.
+- `kee.html`, its edition, with an example plant.
+- **Done when:** values are inherited and checked as KEE's were, and the
+  browser shows a unit clicked in the graph and follows the units it names.
+
+### M27 — KEE, part 2: rules and instruments
+- Rules forward and backward over slots, with a record of why each value
+  was concluded.
+- Instruments tied to slots (gauge, dial, slider, strip chart, lamp), and
+  an example panel for the plant.
 
 ## Repository layout (proposed)
 

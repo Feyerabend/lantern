@@ -25,7 +25,7 @@ does.
 | Plexi (done) | Symbolics, 1989 | Neural networks drawn as layers of cells, learning live, in colour. |
 | Macsyma (done) | MIT, then Symbolics from 1982 | Symbolic mathematics: differentiation, simplification and the integration of simple expressions, with the results drawn as 2D formulas made of presentations. |
 | Document Examiner (done) | Symbolics Genera 7, 1986 | A hypertext reader for Lantern's own documentation, where every link is a presentation, with bookmarks and a history. |
-| KEE | IntelliCorp, 1983 | An expert system shell: a knowledge base of frames on CLOS, rules, and instruments (gauges, dials, sliders) tied to slots. |
+| KEE (part 1 done) | IntelliCorp, 1983 | An expert system shell: a knowledge base of frames on CLOS, rules, and instruments (gauges, dials, sliders) tied to slots. |
 | S-Paint (done) | Symbolics Graphics Division, mid 1980s | A paint program for the colour screen, with palettes and brushes. |
 | S-Geometry (done) | Symbolics Graphics Division, mid 1980s | A small 3D wireframe modeller: objects that can be turned and moved with the mouse. |
 | AM / Eurisko | Douglas Lenat, 1976 and about 1981 | A discovery program that works its way from sets to numbers, divisors and primes, with its agenda of tasks shown live. |
@@ -70,7 +70,8 @@ with the first product that needs it, and becomes part of the machine:
    loading on use (M22).
 2. **Document Examiner (done, M23).** It reads the documents that describe
    the products that come after it.
-3. **KEE.** Brings in instruments, which then go back into Plexi.
+3. **KEE (frames done, M26; rules and instruments next, M27).** Brings in
+   instruments, which then go back into Plexi.
 4. **S-Paint (done, M24), then S-Geometry (done, M25).** They depend on
    little but the colour screen and can be done at any point.
 5. **AM / Eurisko.** Depends on nothing new, but is the hardest to bound.
@@ -134,8 +135,11 @@ planned, and how it came out:
 
 ## KEE
 
-- Frames as CLOS classes and instances: slots with facets (value, default,
-  type, how the value is computed when asked for it), and inheritance.
+- Frames (done, M26): units in knowledge bases, own and member slots with
+  facets (value class, cardinality, inheritance role, if-needed), and
+  inheritance; a browser that draws the knowledge base as a graph.
+  `world/kee.lisp`, `(kee)`, `kee.html`. Units are not CLOS classes: a KEE
+  class is itself a unit with slots, and can change while it has members.
 - Rules forward and backward over the slots, with a record of why each
   value was concluded.
 - Instruments: a gauge, a dial, a slider, a strip chart, a lamp. Each is

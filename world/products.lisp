@@ -133,3 +133,8 @@
 (defproduct :geometry :title "S-Geometry" :menu "S-Geometry"
             :file "geometry.lisp" :start s-geometry :edition s-geometry-edition
             :autoload (find-geometry-window))
+
+(defproduct :kee :title "KEE" :menu "KEE knowledge bases"
+            :file "kee.lisp" :start kee :edition kee-edition
+            :autoload (find-kee-window create-kb find-kb create-unit find-unit add-own-slot add-member-slot
+                       get-value get-values put-value put-values kee-example))
