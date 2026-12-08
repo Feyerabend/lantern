@@ -28,7 +28,7 @@ does.
 | KEE (done) | IntelliCorp, 1983 | An expert system shell: a knowledge base of frames on CLOS, rules, and instruments (gauges, dials, sliders) tied to slots. |
 | S-Paint (done) | Symbolics Graphics Division, mid 1980s | A paint program for the colour screen, with palettes and brushes. |
 | S-Geometry (done) | Symbolics Graphics Division, mid 1980s | A small 3D wireframe modeller: objects that can be turned and moved with the mouse. |
-| AM / Eurisko | Douglas Lenat, 1976 and about 1981 | A discovery program that works its way from sets to numbers, divisors and primes, with its agenda of tasks shown live. |
+| AM (done) | Douglas Lenat, 1976 | A discovery program that works its way from sets to numbers, divisors and primes, with its agenda of tasks shown live. |
 | Notebook | Mathematica, 1988 | Documents of cells in which code, results, formulas and graphics sit together; a Listener that can be edited and saved. |
 
 ## What they have in common
@@ -74,7 +74,8 @@ with the first product that needs it, and becomes part of the machine:
    instruments, which then go back into Plexi.
 4. **S-Paint (done, M24), then S-Geometry (done, M25).** They depend on
    little but the colour screen and can be done at any point.
-5. **AM / Eurisko.** Depends on nothing new, but is the hardest to bound.
+5. **AM (done, M28).** Depended on nothing new but KEE, where it keeps its
+   concepts. Eurisko was left out.
 6. **Notebook.** Last, because it brings together the others: Macsyma's
    formulas, plots, the Document Examiner's text and KEE's instruments.
 
@@ -159,19 +160,19 @@ planned, and how it came out:
   hidden-line and shaded views, shapes moved and resized, and models saved
   as `.obj` files. `world/geometry.lisp`, `(s-geometry)`, `geometry.html`.
 
-## AM / Eurisko
+## AM (done, M28)
 
-- Concepts as frames with examples, definitions, generalisations and
-  specialisations, and a worth.
-- Heuristics as rules that propose new concepts and tasks, and an agenda
-  ordered by worth.
-- A run that starts from sets and lists and reaches numbers, addition,
-  multiplication, divisors and the primes, as AM's did. The agenda and each
-  new concept are shown in a window as the run goes. It ties in with the
-  prime finder in `(demo)`.
+- Concepts with examples, a definition, where they came from and a worth,
+  kept also as units in a KEE knowledge base (done).
+- Nine heuristics that make concepts and propose tasks with reasons, and an
+  agenda ordered by worth (done). They are written as Lisp functions, not
+  as KEE rules: AM's heuristics were procedures too.
+- A run from bags to numbers, ADD, TIMES, POWER, DIVISORS-OF and the
+  PRIMES, with Goldbach's conjecture and factorisation, shown in a window
+  as it goes (done). `world/am.lisp`, `(am)`, `am.html`.
 - The README says plainly what it is: a small reconstruction of AM's
-  number-theory run. Lenat's own results have been questioned since, and the
-  write-up says so.
+  number-theory run, with Ritchie and Hanna's critique (done). Eurisko, whose
+  heuristics are concepts too, was left out.
 
 ## Notebook
 
@@ -195,7 +196,9 @@ planned, and how it came out:
   Discovery in Mathematics as Heuristic Search*, Stanford thesis, 1976;
   D. B. Lenat, *EURISKO: A Program That Learns New Heuristics and Domain
   Concepts*, Artificial Intelligence 21, 1983; G. D. Ritchie and F. K. Hanna,
-  *AM: A Case Study in AI Methodology*, Artificial Intelligence 23, 1984.
+  *AM: A Case Study in AI Methodology*, Artificial Intelligence 23, 1984;
+  D. B. Lenat and J. S. Brown, *Why AM and EURISKO Appear to Work*,
+  Artificial Intelligence 23, 1984.
 - Mathematica: S. Wolfram, *Mathematica: A System for Doing Mathematics by
   Computer*, 1988.
 - Symbolics brochures and manuals, including those for S-Paint, S-Geometry

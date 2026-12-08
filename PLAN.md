@@ -1224,6 +1224,27 @@ the preface in [docs/PREFACE.md](docs/PREFACE.md), into the manual,
     backward, loops, reasons, each instrument drawn, the panel's layout,
     sliders, the plant's cycle). The screen test presses Step and drags a
     slider until a rule opens the relief valve.
+- **M28 — done (2026-12-08).** AM, a small reconstruction of Lenat's
+  Automated Mathematician (`world/am.lisp`, PRODUCTS.md).
+  - **Concepts:** types, operations and predicates, each with examples, a
+    worth, a description, an origin and the concepts it came from; each is
+    also a KEE unit in the knowledge base AM.
+  - **The agenda:** tasks (worth, action, concept, reasons), best first; a
+    task proposed again keeps the higher worth and adds its reason, and a
+    task done is not proposed again.
+  - **Heuristics:** fill in examples, generalise, canonical forms,
+    restrict to numbers, repeat, invert, extremes, conjectures. Operations
+    made are memoised; TIMES takes counts up to 64 and stops past 10000.
+  - **The run:** from BAGS to NUMBERS, ADD, TIMES, POWER, DIVISORS-OF,
+    PRIMES and SQUARES-OF-PRIMES in twenty tasks, with Goldbach's
+    conjecture and factorisation; the same each time, from a fixed seed.
+  - **The window:** Run, Step, Restart and Concepts in KEE; the agenda
+    with its reasons, the concepts (Mouse-L opens one in KEE), the
+    conjectures and the log. `am.html` is its edition.
+  - **Tests:** `tests/lisp/am.lisp` (69 checks: bags, the agenda, each
+    step of the run, the operations made, the conjectures, the same run
+    twice, the KEE units, the window's buttons). The screen test steps
+    three times and opens a concept in KEE.
 
 ## Vision
 
@@ -1600,6 +1621,13 @@ Lantern is 1.0:
 - **Done when:** the plant's rules stop and start the pump as the tank
   fills and drains, a slider's value runs the rules, and each concluded
   value can say why.
+
+### M28 — AM (done)
+- Concepts, an agenda of tasks with reasons, and heuristics that make
+  concepts and propose tasks.
+- A window that shows the run as it goes; `am.html`.
+- **Done when:** a run reaches the primes and conjectures about them, the
+  same each time, and the README says what it is and is not.
 
 ## Repository layout (proposed)
 

@@ -327,6 +327,22 @@ a graph, rules that run forward and backward and keep their reasons, and
 instruments after the ActiveImages: dials, thermometers, lamps, sliders
 and strip charts on a panel, for a small plant that can be run.
 
+### 3.18 Applications: AM
+
+**AM**, Douglas Lenat's Automated Mathematician (Stanford thesis, 1976),
+was written in Interlisp and discovered mathematics by heuristic search
+from an agenda of tasks. Its successor **Eurisko** (about 1981) treated its
+heuristics as concepts that could be changed in turn, and won the Traveller
+naval war game. AM's results were questioned soon after: Ritchie and Hanna
+(1984) could not account for its run from its published heuristics, and
+Lenat and Brown (1984) answered that much of AM's success came from Lisp
+itself, where a small change to a definition is often a meaningful one.
+
+*Lantern:* its AM (M28, `world/am.lisp`) is a small reconstruction of the
+number-theory run, from bags to numbers, ADD, TIMES, DIVISORS-OF and the
+PRIMES, with Goldbach's conjecture and factorisation. It has nine
+heuristics, and keeps its concepts as KEE units.
+
 ---
 
 ## 4. The language: Lisp Machine Lisp vs. this Lisp

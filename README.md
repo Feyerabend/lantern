@@ -235,7 +235,50 @@ pressure slider past 12 bar opens the relief valve, by rule.
 
 Run it: [https://feyerabend.github.io/lantern/kee.html](https://feyerabend.github.io/lantern/kee.html).
 
-Plexi, Macsyma, the Document Examiner, S-Paint, S-Geometry and KEE are Lantern's *layered products*, as Symbolics
+## AM
+
+AM, the Automated Mathematician (Douglas Lenat, Stanford, 1976), started
+from concepts about sets and worked from an agenda of tasks, the most
+worthwhile first, each with its reasons. In its best known run it found
+numbers, addition, multiplication, divisors and the primes, and came upon
+Goldbach's conjecture and unique factorisation. `build/web/am.html` opens
+Lantern's AM at the start of that run; `(am)` or "AM, the Automated
+Mathematician" in the system menu opens it in the other editions.
+
+![AM after twenty tasks: the agenda, the concepts it has made, its two conjectures, and the log](docs/am.png)
+
+Run or Step does the best task on the agenda. Filling in examples of EQUAL
+finds it rarely true, so it is weakened to EQUAL-LENGTH; the simplest
+member of each class of that is a bag of T's, which AM calls NUMBERS. The
+operations on bags, restricted to numbers, are ADD, SUBTRACT and SUCCESSOR;
+ADD repeated is TIMES, TIMES repeated is POWER, and TIMES inverted is
+DIVISORS-OF. The numbers with just two divisors are unusual: PRIMES. With
+those it notices that every even number up to 40 is the sum of two primes,
+and that every number up to 40 is a product of them. Mouse-L on a concept
+shows it in the KEE browser, where the concepts are units with their worth,
+examples, definition and origin.
+
+```lisp
+(am-run 20)                                  ; => the concepts, BAGS to SQUARES-OF-PRIMES
+(funcall (am-algorithm (am-concept 'divisors-of)) 12)   ; => (1 2 3 4 6 12)
+*am-conjectures*                             ; Goldbach's, and factorisation
+```
+
+This is a small reconstruction, not AM. It has a dozen concepts and nine
+heuristics where AM had about a hundred and 250, and the heuristics and
+worths are written so that this run happens. That was said of AM too:
+G. D. Ritchie and F. K. Hanna, *AM: A Case Study in AI Methodology*
+(Artificial Intelligence 23, 1984), found its published run hard to
+reproduce from its heuristics, and Lenat and J. S. Brown, *Why AM and
+EURISKO Appear to Work* (Artificial Intelligence 23, 1984), credit much of
+it to Lisp, in which a small change to a definition is often a meaningful
+one. What Lantern's shows is the mechanism: an agenda with reasons,
+heuristics that make concepts and propose tasks, and worths that choose
+what comes next.
+
+Run it: [https://feyerabend.github.io/lantern/am.html](https://feyerabend.github.io/lantern/am.html).
+
+Plexi, Macsyma, the Document Examiner, S-Paint, S-Geometry, KEE and AM are Lantern's *layered products*, as Symbolics
 called the programs it sold to run on Genera. A product is loaded the first
 time it is used, so the machine boots without them; `(load-product
 :macsyma)` loads one at once. [PRODUCTS.md](PRODUCTS.md) is the plan for
@@ -276,14 +319,14 @@ Run Plexi, in colour: [https://feyerabend.github.io/lantern/plexi.html](https://
   and how each part of Lantern compares with them.
 - [PLAN.md](PLAN.md): how it was built, milestone by milestone.
 - [PRODUCTS.md](PRODUCTS.md): the layered products: Plexi and Macsyma, and
-  the Document Examiner, S-Paint, S-Geometry, KEE and others to come.
+  the Document Examiner, S-Paint, S-Geometry, KEE, AM and the Notebook to come.
 
 ## The source
 
 | Folder | Description |
 |---|---|
 | `kernel/` | the C kernel: memory, garbage collector, reader, printer, interpreter, VM, graphics, files |
-| `world/` | the Lisp world, loaded in order at boot: compiler, objects, Common Lisp, windows and tools; the products (Plexi, Macsyma, the Document Examiner, S-Paint, S-Geometry, KEE) are loaded when first used |
+| `world/` | the Lisp world, loaded in order at boot: compiler, objects, Common Lisp, windows and tools; the products (Plexi, Macsyma, the Document Examiner, S-Paint, S-Geometry, KEE, AM) are loaded when first used |
 | `host/` | the browser side (`host.js`, `index.html`) and the native REPL |
 | `fonts/` | the bitmap font, as text |
 | `tests/` | the Lisp test suites and the screen tests |

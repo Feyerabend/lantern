@@ -87,8 +87,9 @@ A window system, drawn entirely by Lisp (`world/windows.lisp`):
   [macsyma.html](https://feyerabend.github.io/lantern/macsyma.html),
   [docex.html](https://feyerabend.github.io/lantern/docex.html),
   [paint.html](https://feyerabend.github.io/lantern/paint.html),
-  [geometry.html](https://feyerabend.github.io/lantern/geometry.html) and
-  [kee.html](https://feyerabend.github.io/lantern/kee.html).
+  [geometry.html](https://feyerabend.github.io/lantern/geometry.html),
+  [kee.html](https://feyerabend.github.io/lantern/kee.html) and
+  [am.html](https://feyerabend.github.io/lantern/am.html).
 - **Peek** (system menu): the processes with what they wait for and how much
   of the machine each uses, the windows, and memory, refreshed every second.
   Mouse-R on a process or window offers Kill Process, Select Window and so on.
@@ -102,8 +103,9 @@ A window system, drawn entirely by Lisp (`world/windows.lisp`):
   (system menu, or `(document-examiner)`) reads these documents on the
   machine, **S-Paint** (system menu, or `(s-paint)`) paints on the
   colour screen, **S-Geometry** (system menu, or `(s-geometry)`) models
-  shapes in three dimensions, and **KEE** (system menu, or `(kee)`) keeps
-  knowledge bases of frames; see below.
+  shapes in three dimensions, **KEE** (system menu, or `(kee)`) keeps
+  knowledge bases of frames, and **AM** (system menu, or `(am)`) discovers
+  a little number theory; see below.
 
 **The world is saved.** About 1.5 s after each command, the whole Lisp
 world (every function, variable and object, the Listener's text, and every
@@ -321,6 +323,36 @@ a time (`kee-plant-step`) and then run the rules: the tank fills, STOP-FILLING
 stops the pump at 90 per cent, START-FILLING starts it at 10, and the strip
 chart draws the saw.
 
+## AM
+
+AM (Douglas Lenat, 1976) discovered mathematics by heuristic search. Its
+concepts were frames with examples, a definition and a worth; its
+heuristics proposed new concepts and new tasks, each with reasons; and an
+agenda, ordered by worth, chose what to do next. Lantern's, in
+`world/am.lisp`, is a small reconstruction of its number-theory run.
+
+![AM: the agenda, the concepts, two conjectures, the log.](am.png)
+
+It starts with BAGS, EQUAL, BAG-UNION, BAG-DIFFERENCE and BAG-INSERT, and
+nine heuristics: fill in examples; weaken a predicate that is rarely true
+(EQUAL to EQUAL-LENGTH); take canonical forms of an equivalence (bags of
+T's, the NUMBERS); restrict an operation on bags to numbers (ADD, SUBTRACT,
+SUCCESSOR); repeat an operation from its identity (TIMES, POWER); invert
+one (DIVISORS-OF); look at the arguments whose values are unusually small
+(PRIMES, SQUARES-OF-PRIMES); and look for conjectures about a type of
+numbers (Goldbach's, and that every number is a product of primes). A task
+proposed again keeps the higher worth and gathers reasons; a task done is
+not proposed again. The run is the same each time: AM's random numbers
+start from the same seed at each Restart. After twenty tasks it has made
+the primes and both conjectures.
+
+Each concept is also a unit in a KEE knowledge base named AM, types under
+the types they specialise and operations and predicates as members of
+OPERATIONS and PREDICATES, so Mouse-L on a concept opens it in the KEE
+browser. The README says, and the source says, what this is: AM's
+heuristics were many and general, these are few and chosen for this run,
+which is close to what Ritchie and Hanna (1984) found of AM itself.
+
 ## Keyboard
 
 | Lisp Machine key | Here |
@@ -367,6 +399,7 @@ chart draws the saw.
 | S-Paint | canvas, brushes, shapes, fill, palette, .bmp | `world/paint.lisp` |
 | S-Geometry | meshes, camera, painter's algorithm, shading, .obj | `world/geometry.lisp` |
 | KEE | units, slots, facets, inheritance, rules, instruments, the browser | `world/kee.lisp` |
+| AM | concepts, the agenda, nine heuristics, the run window | `world/am.lisp` |
 | Host | canvas, keyboard and mouse, zoom, the edition | `host/host.js` |
 
 **Boot.** The interpreter runs `boot.lisp` and `compiler.lisp`. The compiler
@@ -513,6 +546,7 @@ A Lisp-2 in the MacLisp / Lisp Machine Lisp tradition, with Common Lisp names:
 | M25 S-Geometry: shapes in 3D, wire, hidden and shaded, `geometry.html` | done |
 | M26 KEE, part 1: units, slots and inheritance, the graph browser, `kee.html` | done |
 | M27 KEE, part 2: rules forward and backward, instruments on slots | done |
+| M28 AM: an agenda of tasks, from bags to the primes, `am.html` | done |
 
 ## Building and running
 

@@ -10,9 +10,10 @@
 #                 build/web/macsyma.html the Macsyma edition, build/web/docex.html the
 #                 Document Examiner's, build/web/paint.html S-Paint's,
 #                 build/web/geometry.html S-Geometry's,
-#                 build/web/kee.html KEE's)
+#                 build/web/kee.html KEE's,
+#                 build/web/am.html AM's)
 #   make pdf      docs/A-Lisp-Machine-in-the-Browser.pdf from docs/*.md (needs Tectonic)
-#   make docs/lantern.png   the README's screenshot (and docs/plexi.png, docs/macsyma.png, docs/docex.png, docs/paint.png, docs/geometry.png, docs/kee.png)
+#   make docs/lantern.png   the README's screenshot (and docs/plexi.png, docs/macsyma.png, docs/docex.png, docs/paint.png, docs/geometry.png, docs/kee.png, docs/am.png)
 #   make clean
 
 CLANG   ?= clang
@@ -39,7 +40,7 @@ LDLIBS        = -lm          # the native build's sqrt, sin ...: macOS links the
 WASM_LDFLAGS = --no-entry --initial-memory=100663296 --max-memory=268435456 -z stack-size=1048576
 
 WASM_OBJ = $(patsubst kernel/%.c,build/wasm/%.o,$(KERNEL_SRC))
-TESTS    = tests/lisp/check.lisp tests/lisp/core.lisp tests/lisp/control.lisp tests/lisp/objects.lisp tests/lisp/gc.lisp tests/lisp/debugger.lisp tests/lisp/cl.lisp tests/lisp/cl2.lisp tests/lisp/cl3.lisp tests/lisp/cl4.lisp tests/lisp/cl5.lisp tests/lisp/cl6.lisp tests/lisp/cl7.lisp tests/lisp/cl8.lisp tests/lisp/macsyma.lisp tests/lisp/fonts.lisp tests/lisp/docex.lisp tests/lisp/paint.lisp tests/lisp/geometry.lisp tests/lisp/kee.lisp
+TESTS    = tests/lisp/check.lisp tests/lisp/core.lisp tests/lisp/control.lisp tests/lisp/objects.lisp tests/lisp/gc.lisp tests/lisp/debugger.lisp tests/lisp/cl.lisp tests/lisp/cl2.lisp tests/lisp/cl3.lisp tests/lisp/cl4.lisp tests/lisp/cl5.lisp tests/lisp/cl6.lisp tests/lisp/cl7.lisp tests/lisp/cl8.lisp tests/lisp/macsyma.lisp tests/lisp/fonts.lisp tests/lisp/docex.lisp tests/lisp/paint.lisp tests/lisp/geometry.lisp tests/lisp/kee.lisp tests/lisp/am.lisp
 # the neural networks compute with floats by the million: not under --gc-every
 SLOW_TESTS = tests/lisp/plexi.lisp
 ERRORS_EXPECTED = 16
@@ -48,7 +49,7 @@ ERRORS_EXPECTED = 16
 
 all: web
 
-web: build/web/kernel.wasm build/web/index.html build/web/host.js build/web/lisp.html build/web/plexi.html build/web/macsyma.html build/web/docex.html build/web/paint.html build/web/geometry.html build/web/kee.html
+web: build/web/kernel.wasm build/web/index.html build/web/host.js build/web/lisp.html build/web/plexi.html build/web/macsyma.html build/web/docex.html build/web/paint.html build/web/geometry.html build/web/kee.html build/web/am.html
 
 # the whole machine as one file, for opening from disk or any plain web host
 build/web/lisp.html: build/web/kernel.wasm host/index.html host/host.js tools/single.py
@@ -76,6 +77,9 @@ build/web/geometry.html: build/web/kernel.wasm host/index.html host/host.js tool
 build/web/kee.html: build/web/kernel.wasm host/index.html host/host.js tools/single.py
 	$(PYTHON) -I tools/single.py host/index.html host/host.js build/web/kernel.wasm kee KEE > $@
 
+build/web/am.html: build/web/kernel.wasm host/index.html host/host.js tools/single.py
+	$(PYTHON) -I tools/single.py host/index.html host/host.js build/web/kernel.wasm am AM > $@
+
 lisp: build/lisp
 
 build/font5x9.h: fonts/5x9.txt tools/mkfont.py
@@ -93,7 +97,7 @@ WORLD = world/boot.lisp world/compiler.lisp world/streams.lisp world/objects.lis
 
 # The layered products (world/products.lisp, PRODUCTS.md): in the world's
 # source after the files above, but compiled only when first used
-PRODUCTS = world/plexi.lisp world/macsyma.lisp world/docex.lisp world/paint.lisp world/geometry.lisp world/kee.lisp
+PRODUCTS = world/plexi.lisp world/macsyma.lisp world/docex.lisp world/paint.lisp world/geometry.lisp world/kee.lisp world/am.lisp
 # the documents the Document Examiner reads, after the products (docex.lisp)
 DOCUMENTS = README.md docs/PREFACE.md docs/OVERVIEW.md docs/LISP-MACHINES.md PRODUCTS.md PLAN.md
 
@@ -234,6 +238,14 @@ docs/kee.png: build/screenshot tools/ppm2png.py
 	@mkdir -p build/docs
 	./build/screenshot build/docs/kee.ppm 760 520 2 $(KEE_FORMS) > /dev/null
 	$(PYTHON) -I tools/ppm2png.py build/docs/kee.ppm $@
+
+# AM's picture: its edition after twenty tasks, the primes found
+AM_FORMS = '(am-edition 20)' '@wait 300'
+
+docs/am.png: build/screenshot tools/ppm2png.py
+	@mkdir -p build/docs
+	./build/screenshot build/docs/am.ppm 760 520 2 $(AM_FORMS) > /dev/null
+	$(PYTHON) -I tools/ppm2png.py build/docs/am.ppm $@
 
 # the Document Examiner's picture: its edition, a word looked up
 DOCEX_FORMS = '(document-examiner-edition)' '@wait 600' 'macsyma' '@wait 200'

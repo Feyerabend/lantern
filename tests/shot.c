@@ -847,6 +847,34 @@ int main(int argc, char **argv)
     direct("(kill-window (find-kee-panel))");
     frames(10);
 
+    /* ---- AM: Step does the best task; a concept clicked opens in the KEE browser ---- */
+    direct("(progn (am) (am-restart))");
+    for (int i = 0; i < 200; i++) {
+        frames(5);
+        if (direct("(let ((w (find-am-window))) (and w (am-hits w) t))") != NIL) break;
+    }
+    for (int k = 0; k < 3; k++) {
+        click_at(direct("(let* ((w (find-am-window)) (h (find :step (am-hits w) :key (lambda (h) (nthcdr 4 h)))))"
+                        "  (list (+ (window-x w) (first h) 4) (+ (window-y w) (second h) 4)))"), 0);
+        frames(20);
+    }
+    fails += check(direct("(if (and (= *am-task-count* 3) (am-concept 'equal-length nil)) 1 0)") == MAKE_FIX(1),
+                   "Step in AM three times: EQUAL is weakened to EQUAL-LENGTH");
+    fails += check(direct("(if (= (am-seen (find-am-window)) *am-changes*) 1 0)") == MAKE_FIX(1),
+                   "and the AM window shows it");
+    click_at(direct("(let* ((w (find-am-window))"
+                    "       (h (find-if (lambda (h) (and (consp (nthcdr 4 h)) (eq (second (nthcdr 4 h)) 'equal-length))) (am-hits w))))"
+                    "  (list (+ (window-x w) (first h) 4) (+ (window-y w) (second h) 4)))"), 0);
+    for (int i = 0; i < 100; i++) {
+        frames(5);
+        if (direct("(let ((w (find-kee-window))) (and w (kee-unit w) t))") != NIL) break;
+    }
+    fails += check(direct_is("(string (unit-name (kee-unit (find-kee-window))))", "EQUAL-LENGTH"),
+                   "Mouse-L on an AM concept shows its unit in the KEE browser");
+    direct("(kill-window (find-kee-window))");
+    direct("(kill-window (find-am-window))");
+    frames(10);
+
     int accepted = 0;
     for (int i = 0; i < 5000; i++) accepted += kernel_post_event(EV_MOUSE_MOVE, 760, 300, 0);
     fails += check(accepted == 4096, "the event queue holds 4096 events and rejects the rest");

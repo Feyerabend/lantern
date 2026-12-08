@@ -139,3 +139,7 @@
             :autoload (find-kee-window create-kb find-kb create-unit find-unit add-own-slot add-member-slot
                        get-value get-values put-value put-values kee-example
                        forward-chain find-value query why explain kee-panel plant-panel))
+
+(defproduct :am :title "AM" :menu "AM, the Automated Mathematician"
+            :file "am.lisp" :start am :edition am-edition
+            :autoload (am-run am-restart am-concept find-am-window))
