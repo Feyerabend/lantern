@@ -1245,6 +1245,27 @@ the preface in [docs/PREFACE.md](docs/PREFACE.md), into the manual,
     step of the run, the operations made, the conjectures, the same run
     twice, the KEE units, the window's buttons). The screen test steps
     three times and opens a concept in KEE.
+- **M29 — done (2026-12-08).** The Notebook, part 1 (`world/notebook.lisp`,
+  PRODUCTS.md).
+  - **Editing:** `world/editor.lisp`'s editing slots are now an
+    `editing-mixin`, and `redisplay` a generic function, so the Notebook's
+    window edits its current cell with every Zmacs key. Up and Down go on
+    into the next cell; Page Up and Down scroll.
+  - **Cells:** Lisp and text. Shift-Return (c-Return) evaluates a Lisp
+    cell's forms and goes to the next cell, making one at the end; what
+    they print, the last values (In n, Out n) or the error are kept under
+    it. Abort (F1) stops a cell. Text cells are wrapped in the
+    proportional font, `# ` lines as headings.
+  - **Files:** a notebook is a `.lisp` file, text and outputs as comments,
+    marked `Notebook: t`; c-X c-S, c-X c-W, c-X c-F, and m-X commands,
+    with Download and Upload. `tools/serve.py` takes a fourth folder,
+    `notebooks/`, for new notebooks: before, it wrote only existing world
+    files. `notebook.html` is its edition, with an example.
+  - **Tests:** `tests/lisp/notebook.lisp` (71 checks: evaluation, printed
+    output, values, errors, empty cells, long output, the file and reading
+    it back, names, wrapping, keys, clicks, the toolbar). The screen test
+    types a cell, evaluates it, saves the notebook through the file server,
+    and stops an endless cell with Abort.
 
 ## Vision
 
@@ -1628,6 +1649,17 @@ Lantern is 1.0:
 - A window that shows the run as it goes; `am.html`.
 - **Done when:** a run reaches the primes and conjectures about them, the
   same each time, and the README says what it is and is not.
+
+### M29 — The Notebook, part 1: cells (done)
+- A document of Lisp and text cells, edited as in Zmacs, each Lisp cell
+  evaluated with its output kept under it.
+- Notebooks saved as `.lisp` files and opened again; `notebook.html`.
+- **Done when:** a cell typed and evaluated keeps its value, an error or an
+  Abort stays with its cell, and a saved notebook reads back the same.
+
+### M30 — The Notebook, part 2: formulas, plots and instruments
+- Macsyma cells, their results drawn as 2D formulas; plots of functions;
+  KEE's instruments in cells; values as presentations.
 
 ## Repository layout (proposed)
 

@@ -7,6 +7,7 @@
 #   https://feyerabend.github.io/lantern/geometry.html   S-Geometry
 #   https://feyerabend.github.io/lantern/kee.html   KEE
 #   https://feyerabend.github.io/lantern/am.html   AM
+#   https://feyerabend.github.io/lantern/notebook.html   the Notebook
 # (In the repository's settings, Pages must take its source from GitHub Actions.)
 name: Pages
 

@@ -88,8 +88,9 @@ A window system, drawn entirely by Lisp (`world/windows.lisp`):
   [docex.html](https://feyerabend.github.io/lantern/docex.html),
   [paint.html](https://feyerabend.github.io/lantern/paint.html),
   [geometry.html](https://feyerabend.github.io/lantern/geometry.html),
-  [kee.html](https://feyerabend.github.io/lantern/kee.html) and
-  [am.html](https://feyerabend.github.io/lantern/am.html).
+  [kee.html](https://feyerabend.github.io/lantern/kee.html),
+  [am.html](https://feyerabend.github.io/lantern/am.html) and
+  [notebook.html](https://feyerabend.github.io/lantern/notebook.html).
 - **Peek** (system menu): the processes with what they wait for and how much
   of the machine each uses, the windows, and memory, refreshed every second.
   Mouse-R on a process or window offers Kill Process, Select Window and so on.
@@ -104,8 +105,9 @@ A window system, drawn entirely by Lisp (`world/windows.lisp`):
   machine, **S-Paint** (system menu, or `(s-paint)`) paints on the
   colour screen, **S-Geometry** (system menu, or `(s-geometry)`) models
   shapes in three dimensions, **KEE** (system menu, or `(kee)`) keeps
-  knowledge bases of frames, and **AM** (system menu, or `(am)`) discovers
-  a little number theory; see below.
+  knowledge bases of frames, **AM** (system menu, or `(am)`) discovers
+  a little number theory, and the **Notebook** (system menu, or
+  `(notebook)`) keeps Lisp and its results in cells; see below.
 
 **The world is saved.** About 1.5 s after each command, the whole Lisp
 world (every function, variable and object, the Listener's text, and every
@@ -353,6 +355,39 @@ browser. The README says, and the source says, what this is: AM's
 heuristics were many and general, these are few and chosen for this run,
 which is close to what Ritchie and Hanna (1984) found of AM itself.
 
+## The Notebook
+
+The Notebook (`world/notebook.lisp`) is after Mathematica's notebooks
+(1988): a document of cells, each a piece of Lisp with its result kept
+under it, or text.
+
+![The Notebook: text, Lisp cells with In and Out, printed output, an error.](notebook.png)
+
+The window shares Zmacs's editing: `world/editor.lisp` keeps what editing
+needs in an `editing-mixin`, and the cell being edited is the buffer, so
+every Zmacs key works in a cell (cells' buffers are not in Zmacs's list).
+`redisplay` is generic, and the Notebook draws the whole document its own
+way: a text cell laid out in the proportional font, with headings in the
+large bold one, unless it is being edited; a Lisp cell's lines in the fixed
+font, numbered In n when evaluated, then what it printed in grey and its
+value as Out n, or the error with a red bar. A bracket on the right marks
+each cell, thick and coloured for the one being edited.
+
+`evaluate-cell` reads the cell's forms one by one and evaluates them with
+`*standard-output*` going to a stream that keeps the text; the values of the
+last form are printed with `prin1` and set `*`, `**` and `/` as the Listener
+does. An error is caught and kept under the cell; Abort (F1) throws past
+the evaluation, which an `unwind-protect` notes as "Aborted". Output is cut
+at 200 lines.
+
+A notebook's file is Lisp: `;;;; CELL LISP n` and `;;;; CELL TEXT` start
+the cells, `;;;; OUTPUT` the output, and text and output lines are comments
+(`;; => ` a value, `;; >> ` an error). The first line says `Notebook: t`,
+which is how the Notebook knows its own files and how the development
+server knows to write a new one to `notebooks/` rather than refuse it: the
+server writes only the world's existing files in `world/`. A notebook may
+not be named after one of the world's files.
+
 ## Keyboard
 
 | Lisp Machine key | Here |
@@ -400,6 +435,7 @@ which is close to what Ritchie and Hanna (1984) found of AM itself.
 | S-Geometry | meshes, camera, painter's algorithm, shading, .obj | `world/geometry.lisp` |
 | KEE | units, slots, facets, inheritance, rules, instruments, the browser | `world/kee.lisp` |
 | AM | concepts, the agenda, nine heuristics, the run window | `world/am.lisp` |
+| Notebook | cells edited as in Zmacs, evaluated, saved as Lisp | `world/notebook.lisp` |
 | Host | canvas, keyboard and mouse, zoom, the edition | `host/host.js` |
 
 **Boot.** The interpreter runs `boot.lisp` and `compiler.lisp`. The compiler
@@ -547,6 +583,8 @@ A Lisp-2 in the MacLisp / Lisp Machine Lisp tradition, with Common Lisp names:
 | M26 KEE, part 1: units, slots and inheritance, the graph browser, `kee.html` | done |
 | M27 KEE, part 2: rules forward and backward, instruments on slots | done |
 | M28 AM: an agenda of tasks, from bags to the primes, `am.html` | done |
+| M29 The Notebook, part 1: cells, evaluation, notebooks saved as Lisp, `notebook.html` | done |
+| M30 The Notebook, part 2: formulas, plots and instruments as output | |
 
 ## Building and running
 

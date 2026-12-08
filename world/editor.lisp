@@ -201,7 +201,10 @@
 
 ;;; ---- the window ---------------------------------------------------------------------
 
-(defclass editor-window (label-mixin border-mixin window)
+;; what editing needs: the editing commands below work on any window with
+;; these slots (the Notebook's too, world/notebook.lisp), each drawing it
+;; its own way with REDISPLAY
+(defclass editing-mixin ()
   ((buffer :initform nil :accessor editor-buffer)
    (echo :initform "" :accessor editor-echo)              ; the message on the last line
    (minibuffer :initform nil :accessor editor-minibuffer) ; #(prompt text) while reading one
@@ -210,6 +213,8 @@
    (found :initform nil :accessor editor-found)           ; m-.: (name . places not yet visited)
    (search :initform "" :accessor editor-search)
    (paren :initform nil :accessor editor-paren)))         ; matching-paren box drawn, or NIL
+
+(defclass editor-window (editing-mixin label-mixin border-mixin window) ())
 
 (defmethod window-process-function ((w editor-window)) #'editor-loop)
 
@@ -303,7 +308,8 @@
               (setf (editor-paren w) r))))))))
 
 ;; redraw after a command: :ALL, :LINE (just the point's line), or NIL
-(defun redisplay (w what)
+(defgeneric redisplay (w what))
+(defmethod redisplay ((w editor-window) what)
   (let ((b (editor-buffer w)))
     (if (or (eq what :all) (ensure-visible w))
         (progn (window-refresh w))

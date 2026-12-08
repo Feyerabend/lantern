@@ -278,7 +278,42 @@ what comes next.
 
 Run it: [https://feyerabend.github.io/lantern/am.html](https://feyerabend.github.io/lantern/am.html).
 
-Plexi, Macsyma, the Document Examiner, S-Paint, S-Geometry, KEE and AM are Lantern's *layered products*, as Symbolics
+## The Notebook
+
+The Notebook keeps Lisp and its results together in a document of cells, as
+Mathematica's notebooks did from 1988. `build/web/notebook.html` opens an
+example; `(notebook)` or "Notebook of Lisp cells" in the system menu opens
+one in the other editions.
+
+![The Notebook: a heading and text, Lisp cells with their In and Out numbers, printed output in grey, and an error kept under its cell](docs/notebook.png)
+
+A Lisp cell is edited with Zmacs's keys, and Shift-Return (or c-Return)
+evaluates its forms in the world, as the Listener would. What they print is
+kept under the cell in grey, then the value of the last form; an error
+stops the cell and is kept under it, rather than opening the debugger, and
+Abort (F1) stops a cell that does not end. A text cell holds prose, and a
+line starting `# ` is a heading. Up and Down go on from one cell into the
+next; m-X gives the commands by name (New Cell, Text Cell, Evaluate All,
+Open Notebook, ...).
+
+A notebook is saved (c-X c-S, or Save) as a `.lisp` file, with the text and
+the outputs as comments, so it loads as Lisp too:
+
+```lisp
+;;;; CELL LISP 1
+(defun square (x) (* x x))
+;;;; OUTPUT
+;; => SQUARE
+```
+
+It is kept where the editor keeps files: in the browser, in a folder you
+chose, or, under `make serve`, in `notebooks/` beside `world/`.
+`(notebook "squares.lisp")` opens one from Lisp. Formulas from Macsyma,
+plots and instruments as output are to come.
+
+Run it: [https://feyerabend.github.io/lantern/notebook.html](https://feyerabend.github.io/lantern/notebook.html).
+
+Plexi, Macsyma, the Document Examiner, S-Paint, S-Geometry, KEE, AM and the Notebook are Lantern's *layered products*, as Symbolics
 called the programs it sold to run on Genera. A product is loaded the first
 time it is used, so the machine boots without them; `(load-product
 :macsyma)` loads one at once. [PRODUCTS.md](PRODUCTS.md) is the plan for
@@ -319,14 +354,14 @@ Run Plexi, in colour: [https://feyerabend.github.io/lantern/plexi.html](https://
   and how each part of Lantern compares with them.
 - [PLAN.md](PLAN.md): how it was built, milestone by milestone.
 - [PRODUCTS.md](PRODUCTS.md): the layered products: Plexi and Macsyma, and
-  the Document Examiner, S-Paint, S-Geometry, KEE, AM and the Notebook to come.
+  the Document Examiner, S-Paint, S-Geometry, KEE, AM and the Notebook.
 
 ## The source
 
 | Folder | Description |
 |---|---|
 | `kernel/` | the C kernel: memory, garbage collector, reader, printer, interpreter, VM, graphics, files |
-| `world/` | the Lisp world, loaded in order at boot: compiler, objects, Common Lisp, windows and tools; the products (Plexi, Macsyma, the Document Examiner, S-Paint, S-Geometry, KEE, AM) are loaded when first used |
+| `world/` | the Lisp world, loaded in order at boot: compiler, objects, Common Lisp, windows and tools; the products (Plexi, Macsyma, the Document Examiner, S-Paint, S-Geometry, KEE, AM, the Notebook) are loaded when first used |
 | `host/` | the browser side (`host.js`, `index.html`) and the native REPL |
 | `fonts/` | the bitmap font, as text |
 | `tests/` | the Lisp test suites and the screen tests |

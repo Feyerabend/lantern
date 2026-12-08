@@ -143,3 +143,8 @@
 (defproduct :am :title "AM" :menu "AM, the Automated Mathematician"
             :file "am.lisp" :start am :edition am-edition
             :autoload (am-run am-restart am-concept find-am-window))
+
+(defproduct :notebook :title "Notebook" :menu "Notebook of Lisp cells"
+            :file "notebook.lisp" :start notebook :edition notebook-edition
+            :autoload (make-notebook make-cell evaluate-cell evaluate-notebook notebook-text
+                       notebook-from-text read-notebook save-notebook find-notebook-window example-notebook))

@@ -875,6 +875,56 @@ int main(int argc, char **argv)
     direct("(kill-window (find-am-window))");
     frames(10);
 
+    /* ---- the Notebook: a cell typed and evaluated, the notebook saved and read back ---- */
+    direct("(notebook)");
+    for (int i = 0; i < 200; i++) {
+        frames(5);
+        if (direct("(let ((w (find-notebook-window))) (and w (nb-hits w) t))") != NIL) break;
+    }
+    post_text("(* 6 7)");
+    frames(10);
+    keym(KEY_RETURN, 16);                                   /* Shift-Return */
+    frames(20);
+    fails += check(direct_is("(cdr (first (cell-output (first (notebook-cells (nb-notebook (find-notebook-window)))))))", "42"),
+                   "Shift-Return in a Notebook cell evaluates it, and the value is kept under it");
+    fails += check(direct("(let ((w (find-notebook-window))) (if (and (= (nb-current w) 1) (= 2 (length (notebook-cells (nb-notebook w))))) 1 0))") == MAKE_FIX(1),
+                   "and a new cell follows, to type in");
+    keym('x', 1);
+    keym('w', 1);                                           /* c-X c-W: save as */
+    for (int k = 0; k < 20; k++) key(KEY_RUBOUT);
+    post_text("shot-notes");
+    key(KEY_RETURN);
+    for (int i = 0; i < 100; i++) {
+        frames(5);
+        if (direct("(if (notebook-modified-p (nb-notebook (find-notebook-window))) nil t)") != NIL) break;
+    }
+    {
+        char path[600], text[4096] = "";
+        snprintf(path, sizeof path, "%s/shot-notes.lisp", source_dir ? source_dir : ".");
+        FILE *nf = fopen(path, "r");
+        if (nf) { size_t n = fread(text, 1, sizeof text - 1, nf); text[n] = 0; fclose(nf); remove(path); }
+        fails += check(strstr(text, ";;;; CELL LISP 1\n(* 6 7)\n;;;; OUTPUT\n;; => 42") != NULL,
+                       "c-X c-W saves the notebook as a .lisp file, its output a comment");
+    }
+    post_text("(loop)");
+    keym(KEY_RETURN, 16);
+    frames(30);
+    key(KEY_ABORT);
+    frames(20);
+    fails += check(direct("(if (search \"Abort\" (editor-echo (find-notebook-window))) 1 0)") == MAKE_FIX(1),
+                   "Abort (F1) stops a cell that does not end");
+    fails += check(direct_is("(cdr (first (cell-output (second (notebook-cells (nb-notebook (find-notebook-window)))))))", "Aborted"),
+                   "and the cell says so");
+    keym('a', 1);
+    keym('k', 1);
+    post_text("(+ 1 1)");
+    keym(KEY_RETURN, 16);
+    frames(20);
+    fails += check(direct_is("(cdr (first (cell-output (second (notebook-cells (nb-notebook (find-notebook-window)))))))", "2"),
+                   "and the Notebook goes on");
+    direct("(kill-window (find-notebook-window))");
+    frames(10);
+
     int accepted = 0;
     for (int i = 0; i < 5000; i++) accepted += kernel_post_event(EV_MOUSE_MOVE, 760, 300, 0);
     fails += check(accepted == 4096, "the event queue holds 4096 events and rejects the rest");

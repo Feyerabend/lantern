@@ -29,7 +29,7 @@ does.
 | S-Paint (done) | Symbolics Graphics Division, mid 1980s | A paint program for the colour screen, with palettes and brushes. |
 | S-Geometry (done) | Symbolics Graphics Division, mid 1980s | A small 3D wireframe modeller: objects that can be turned and moved with the mouse. |
 | AM (done) | Douglas Lenat, 1976 | A discovery program that works its way from sets to numbers, divisors and primes, with its agenda of tasks shown live. |
-| Notebook | Mathematica, 1988 | Documents of cells in which code, results, formulas and graphics sit together; a Listener that can be edited and saved. |
+| Notebook (part 1 done) | Mathematica, 1988 | Documents of cells in which code, results, formulas and graphics sit together; a Listener that can be edited and saved. |
 
 ## What they have in common
 
@@ -76,7 +76,7 @@ with the first product that needs it, and becomes part of the machine:
    little but the colour screen and can be done at any point.
 5. **AM (done, M28).** Depended on nothing new but KEE, where it keeps its
    concepts. Eurisko was left out.
-6. **Notebook.** Last, because it brings together the others: Macsyma's
+6. **Notebook (part 1 done, M29).** Last, because it brings together the others: Macsyma's
    formulas, plots, the Document Examiner's text and KEE's instruments.
 
 Each product has its own test file in `tests/lisp/`, its own screen test and
@@ -176,11 +176,14 @@ planned, and how it came out:
 
 ## Notebook
 
-- A document of cells. An input cell is edited as in Zmacs; its output is
-  text, a 2D formula, a plot or an instrument.
+- A document of cells. An input cell is edited as in Zmacs (done, M29); its
+  output is text (done, M29), a 2D formula, a plot or an instrument
+  (M30). Text cells with headings (done, M29).
 - Evaluating a cell evaluates it in the world, as the Listener does, and
-  the output is kept with the cell.
-- Notebooks are saved as files and opened again.
+  the output is kept with the cell (done, M29).
+- Notebooks are saved as files and opened again (done, M29): a notebook is
+  a `.lisp` file, its text and outputs comments. `world/notebook.lisp`,
+  `(notebook)`, `notebook.html`.
 - Plots of functions, with Macsyma's expressions as the input.
 
 ## Sources
