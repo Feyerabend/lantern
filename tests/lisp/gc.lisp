@@ -44,4 +44,12 @@
 (check (count-leaves (tree 14)) 16384)
 
 (check (keep-ok) t)
+;; a float and a bignum of the same value are compared by making the float a
+;; bignum, which can collect: the other bignum must be kept up to date (it
+;; was not, and turned into #(NIL NIL) under --gc-every)
+(check (let ((ok t) (big (expt 2 70)))
+         (dotimes (i 300) (unless (= big (float (expt 2 70))) (setq ok nil)))
+         ok)
+       t)
+
 (report "gc")

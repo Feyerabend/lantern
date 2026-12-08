@@ -1266,6 +1266,19 @@ the preface in [docs/PREFACE.md](docs/PREFACE.md), into the manual,
     it back, names, wrapping, keys, clicks, the toolbar). The screen test
     types a cell, evaluates it, saves the notebook through the file server,
     and stops an endless cell with Abort.
+- **The screen panel — done (2026-12-08).** `host/index.html` and
+  `host/host.js`, after Balloon's: a panel in the bottom right corner with
+  the size of the machine's pixels (1× to 4× page pixels), the screen's
+  size, and full screen. A window too small for the 480 × 360 screen at the
+  chosen size gets smaller pixels until it fits, instead of cutting off the
+  right and bottom; the chosen size is kept and comes back when there is
+  room.
+- **A collector bug fixed (2026-12-08).** Comparing a float with a bignum of
+  the same value (`(= (expt 2 70) (float (expt 2 70)))`) made the float a
+  bignum without protecting the other one, so a collection just then left
+  it stale (`kernel/float.c`). The stress test found it once the world's
+  embedded text moved the heap; `tests/lisp/gc.lisp` now repeats the
+  comparison under collection.
 
 ## Vision
 

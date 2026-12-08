@@ -117,8 +117,14 @@ the next start fresh, Cmd+S downloads the world as a file, and dropping a
 `.world` file on the page loads it. On the Lisp Machines this was a *band*.
 
 The screen fills the browser window. Each pixel of the machine is drawn as an
-exact block of 2×2 or 3×3 screen pixels, never smoothed. Cmd + and Cmd − change
-the zoom, and Cmd 0 restores it.
+exact block of 2×2 or 3×3 screen pixels, never smoothed. A panel in the bottom
+right corner, shown when the mouse comes near it and for a few seconds at the
+start, sets how large the pixels are (1× to 4× pixels of the page: 1× gives the
+most screen, 2× is the default) and turns full screen on and off; Cmd + and
+Cmd − do the same a step at a time, and Cmd 0 restores the default. The screen
+is at least 480 × 360, so in a window too small for that at the size chosen,
+the pixels are made smaller until it fits, and larger again when the window
+grows: the panel outlines the size chosen and shows the one used.
 
 ## Plexi, in colour
 
@@ -436,7 +442,7 @@ not be named after one of the world's files.
 | KEE | units, slots, facets, inheritance, rules, instruments, the browser | `world/kee.lisp` |
 | AM | concepts, the agenda, nine heuristics, the run window | `world/am.lisp` |
 | Notebook | cells edited as in Zmacs, evaluated, saved as Lisp | `world/notebook.lisp` |
-| Host | canvas, keyboard and mouse, zoom, the edition | `host/host.js` |
+| Host | canvas, keyboard and mouse, zoom and the screen panel, the edition | `host/host.js` |
 
 **Boot.** The interpreter runs `boot.lisp` and `compiler.lisp`. The compiler
 then compiles everything defined so far, itself included (112 functions), and

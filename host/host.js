@@ -185,6 +185,9 @@ async function boot() {
   // The zoom is a whole number of *device* pixels per screen pixel, so every
   // pixel of the machine is a crisp block. The machine's screen is the window
   // divided by the zoom: a bigger zoom gives bigger text and a smaller screen.
+  // The screen is at least SCREEN_MIN (kernel/kernel.h); in a window too small
+  // for that at the chosen zoom, the zoom used is lowered until it fits, and
+  // goes back up when the window grows. The chosen zoom is the one kept.
   //
   // We do the pixel replication ourselves: the kernel's W x H image goes to an
   // offscreen canvas, which is drawn onto the visible canvas at exactly
@@ -206,10 +209,19 @@ async function boot() {
   } catch (e) { /* storage unavailable: use the default */ }
 
   let W = 0, H = 0, image = null;
+  const SCREEN_MIN_W = 480, SCREEN_MIN_H = 360;     // as in kernel/kernel.h
+  let scale = zoom;                                   // the zoom used: ZOOM, or less to fit
+
+  function fittingZoom() {
+    let z = zoom;
+    while (z > 1 && (innerWidth * dpr() / z < SCREEN_MIN_W || innerHeight * dpr() / z < SCREEN_MIN_H)) z--;
+    return z;
+  }
 
   function layout() {
-    const want_w = Math.floor(innerWidth * dpr() / zoom);
-    const want_h = Math.floor(innerHeight * dpr() / zoom);
+    scale = fittingZoom();
+    const want_w = Math.floor(innerWidth * dpr() / scale);
+    const want_h = Math.floor(innerHeight * dpr() / scale);
     k.kernel_resize(want_w, want_h);           // the kernel clamps to its limits
     const w = k.kernel_screen_width(), h = k.kernel_screen_height();
     if (w !== W || h !== H) {
@@ -218,13 +230,14 @@ async function boot() {
       back.height = H;
       image = null;
     }
-    if (canvas.width !== W * zoom || canvas.height !== H * zoom) {
-      canvas.width = W * zoom;         // device pixels
-      canvas.height = H * zoom;
+    if (canvas.width !== W * scale || canvas.height !== H * scale) {
+      canvas.width = W * scale;        // device pixels
+      canvas.height = H * scale;
     }
-    canvas.style.width = (W * zoom / dpr()) + "px";
-    canvas.style.height = (H * zoom / dpr()) + "px";
+    canvas.style.width = (W * scale / dpr()) + "px";
+    canvas.style.height = (H * scale / dpr()) + "px";
     needsPresent = true;
+    updatePanel();
   }
   let needsPresent = true;
 
@@ -247,8 +260,62 @@ async function boot() {
     zoom = Math.min(12, Math.max(1, z));
     try { localStorage.setItem(ZOOM_KEY, String(zoom)); } catch (e) { /* ignore */ }
     layout();
-    showStatus(`zoom ${+(zoom / dpr()).toFixed(2)}x  -  screen ${W} x ${H}`);
+    showStatus(`pixels ${pixels(zoom)}×  -  screen ${W} x ${H}` +
+               (scale < zoom ? `  -  ${pixels(scale)}× for now, to fit the window` : ""));
   }
+  const pixels = (z) => +(z / dpr()).toFixed(2);       // page pixels to a pixel of the machine
+
+  // ---- the panel: the page's controls, not the machine's -------------------
+  //
+  // Pixels 1x to 4x are page (CSS) pixels to a pixel of the machine: 1x
+  // gives the most screen, 2x is the default; Cmd + and Cmd - go between
+  // them, a device pixel at a time. Full screen is the browser's. The panel
+  // shows when the mouse comes near the bottom right corner, and for a while
+  // at the start. A size chosen but too large for the window is outlined.
+
+  const panel = document.getElementById("panel");
+  const full = document.getElementById("full");
+
+  function updatePanel() {
+    let lit = false;
+    for (const b of panel.querySelectorAll("button[data-scale]")) {
+      const z = Math.max(1, Math.round(+b.dataset.scale * dpr()));
+      b.classList.toggle("on", z === scale);
+      b.classList.toggle("fitted", z === zoom && scale < zoom);
+      lit = lit || z === scale;
+    }
+    panel.querySelector(".size").textContent = `${W} x ${H}` + (lit ? "" : ` at ${pixels(scale)}×`);
+    full.textContent = document.fullscreenElement ? "window" : "full screen";
+  }
+
+  let panelTimer = 0;
+  function showPanel(ms) {
+    panel.classList.add("shown");
+    clearTimeout(panelTimer);
+    if (ms) panelTimer = setTimeout(() => {
+      if (!panel.matches(":hover")) panel.classList.remove("shown");
+    }, ms);
+  }
+  addEventListener("mousemove", (e) => {
+    const near = innerWidth - e.clientX < 330 && innerHeight - e.clientY < 64;
+    if (near) showPanel(0);
+    else if (panel.classList.contains("shown")) showPanel(600);
+  });
+  panel.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.scale) setZoom(Math.max(1, Math.round(+b.dataset.scale * dpr())));
+    else if (b === full) {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else {
+        const asked = document.documentElement.requestFullscreen?.();
+        if (asked) asked.catch(() => showStatus("full screen is not allowed here"));
+        else showStatus("this browser has no full screen for pages");
+      }
+    }
+    canvas.focus();
+  });
+  document.addEventListener("fullscreenchange", () => { layout(); canvas.focus(); });
 
   addEventListener("resize", layout);
   layout();
@@ -260,7 +327,7 @@ async function boot() {
     }
     backCtx.putImageData(image, 0, 0);
     ctx.imageSmoothingEnabled = false;   // reset whenever the canvas is resized
-    ctx.drawImage(back, 0, 0, W * zoom, H * zoom);
+    ctx.drawImage(back, 0, 0, W * scale, H * scale);
     needsPresent = false;
   }
 
@@ -609,7 +676,8 @@ async function boot() {
   else if (saved)
     showStatus("the saved world could not be used: booted from source");
   else
-    showStatus(`screen ${W} x ${H}  -  zoom with Cmd +  Cmd -  Cmd 0`);
+    showStatus(`screen ${W} x ${H}  -  pixels and full screen: bottom right, or Cmd +  Cmd -  Cmd 0`);
+  showPanel(3500);
 }
 
 boot().catch((err) => {

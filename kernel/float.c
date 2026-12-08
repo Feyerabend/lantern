@@ -173,7 +173,13 @@ int flo_cmp(obj x, obj y)
         double b = big_to_double(y, &overflow);
         if (overflow) c = num_minusp(y) ? 1 : -1;
         else if (a != b) c = a < b ? -1 : 1;   /* rounding keeps order, so this is exact */
-        else c = num_cmp(big_from_double(a), y);   /* both integral and huge */
+        else {                                  /* both integral and huge */
+            obj big = NIL;
+            PROTECT2(y, big);                   /* making BIG can move Y */
+            big = big_from_double(a);
+            c = lisp_err ? 0 : num_cmp(big, y);
+            UNPROTECT(2);
+        }
     } else {
         fixnum_t i = FIX(y);
         double b = (double)i;
