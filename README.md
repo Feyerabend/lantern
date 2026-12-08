@@ -285,7 +285,7 @@ Mathematica's notebooks did from 1988. `build/web/notebook.html` opens an
 example; `(notebook)` or "Notebook of Lisp cells" in the system menu opens
 one in the other editions.
 
-![The Notebook: a heading and text, Lisp cells with their In and Out numbers, printed output in grey, and an error kept under its cell](docs/notebook.png)
+![The Notebook: a Lisp cell's value drawn as a graph, and a cell whose value is three KEE instruments on an oven's temperature: a slider, a dial and a thermometer](docs/notebook.png)
 
 A Lisp cell is edited with Zmacs's keys, and Shift-Return (or c-Return)
 evaluates its forms in the world, as the Listener would. What they print is
@@ -295,6 +295,17 @@ Abort (F1) stops a cell that does not end. A text cell holds prose, and a
 line starting `# ` is a heading. Up and Down go on from one cell into the
 next; m-X gives the commands by name (New Cell, Text Cell, Evaluate All,
 Open Notebook, ...).
+
+A Macsyma cell (the Macsyma button, or m-X Macsyma Cell) holds lines of
+Macsyma, each ended by `;` (or `$`, not to show the result), and its
+results are drawn as formulas, numbered (c n) and (d n); `plot2d` draws a
+graph. Some Lisp values are drawn too: a box, such as `(plot #'sin 0 10)`
+makes, and KEE's instruments, live on their slots, so dragging a slider
+puts the value and the rules run. Values are presentations, as in the
+Listener: Mouse-L on a value or a part of it inspects it, and on a part of
+a formula puts it into the cell being edited; Mouse-R offers the commands
+for it, among them Differentiate and Integrate, which make a Macsyma cell
+and evaluate it.
 
 A notebook is saved (c-X c-S, or Save) as a `.lisp` file, with the text and
 the outputs as comments, so it loads as Lisp too:
@@ -308,8 +319,9 @@ the outputs as comments, so it loads as Lisp too:
 
 It is kept where the editor keeps files: in the browser, in a folder you
 chose, or, under `make serve`, in `notebooks/` beside `world/`.
-`(notebook "squares.lisp")` opens one from Lisp. Formulas from Macsyma,
-plots and instruments as output are to come.
+`(notebook "squares.lisp")` opens one from Lisp. A Macsyma cell's lines
+are comments in the file too, and a drawn result is kept as its text: it
+is drawn again when the cell is evaluated again.
 
 Run it: [https://feyerabend.github.io/lantern/notebook.html](https://feyerabend.github.io/lantern/notebook.html).
 

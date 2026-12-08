@@ -367,7 +367,7 @@ The Notebook (`world/notebook.lisp`) is after Mathematica's notebooks
 (1988): a document of cells, each a piece of Lisp with its result kept
 under it, or text.
 
-![The Notebook: text, Lisp cells with In and Out, printed output, an error.](notebook.png)
+![The Notebook: a graph from PLOT, and KEE's instruments on a slot.](notebook.png)
 
 The window shares Zmacs's editing: `world/editor.lisp` keeps what editing
 needs in an `editing-mixin`, and the cell being edited is the buffer, so
@@ -386,9 +386,31 @@ does. An error is caught and kept under the cell; Abort (F1) throws past
 the evaluation, which an `unwind-protect` notes as "Aborted". Output is cut
 at 200 lines.
 
-A notebook's file is Lisp: `;;;; CELL LISP n` and `;;;; CELL TEXT` start
-the cells, `;;;; OUTPUT` the output, and text and output lines are comments
-(`;; => ` a value, `;; >> ` an error). The first line says `Notebook: t`,
+A Macsyma cell's text is cut into statements at `;` and `$`, each given
+to `macsyma-eval`; the results of those ended by `;` are kept, and drawn
+as Macsyma draws them, with `mbox` (`world/boxes.lisp`). Some Lisp values
+are drawn as well: a box, a Macsyma expression, a KEE instrument or a list
+of them. Such an output is an `nb-graphic`; a formula's box is made the
+first time the window lays the cell out, with `*mbox-window*` bound to it,
+so that its parts are presentations in the Notebook and Macsyma's commands
+on them (Use in Macsyma, Differentiate, ...) send their `:insert` and
+`:eval` to it: the text goes into the cell being edited, and a line to
+evaluate becomes a new Macsyma cell. `plot` and Macsyma's `plot2d` share
+`graph-box`, in `world/boxes.lisp`.
+
+Other values are printed as the Listener presents them, and the places of
+the value and each of its parts in the text are kept with the cell, so
+the window can say which part is under the mouse. `window-presentation-at`
+and `presentation-rects` give the innermost one, and every row of one cut
+over several. Instruments are drawn with KEE's `draw-instrument`; a
+slider is tracked with `window-click`'s `:track`, puts the value and runs
+the rules as on a panel, and the window redraws when `*kee-changes*`
+moves, whoever changed the knowledge base.
+
+A notebook's file is Lisp: `;;;; CELL LISP n`, `;;;; CELL MACSYMA n` and
+`;;;; CELL TEXT` start the cells, `;;;; OUTPUT` the output, and text,
+Macsyma and output lines are comments (`;; => ` a value, drawn ones as
+their text, `;; >> ` an error). The first line says `Notebook: t`,
 which is how the Notebook knows its own files and how the development
 server knows to write a new one to `notebooks/` rather than refuse it: the
 server writes only the world's existing files in `world/`. A notebook may
@@ -441,7 +463,7 @@ not be named after one of the world's files.
 | S-Geometry | meshes, camera, painter's algorithm, shading, .obj | `world/geometry.lisp` |
 | KEE | units, slots, facets, inheritance, rules, instruments, the browser | `world/kee.lisp` |
 | AM | concepts, the agenda, nine heuristics, the run window | `world/am.lisp` |
-| Notebook | cells edited as in Zmacs, evaluated, saved as Lisp | `world/notebook.lisp` |
+| Notebook | Lisp, Macsyma and text cells edited as in Zmacs, evaluated, formulas, graphs and instruments drawn, saved as Lisp | `world/notebook.lisp` |
 | Host | canvas, keyboard and mouse, zoom and the screen panel, the edition | `host/host.js` |
 
 **Boot.** The interpreter runs `boot.lisp` and `compiler.lisp`. The compiler
@@ -590,7 +612,7 @@ A Lisp-2 in the MacLisp / Lisp Machine Lisp tradition, with Common Lisp names:
 | M27 KEE, part 2: rules forward and backward, instruments on slots | done |
 | M28 AM: an agenda of tasks, from bags to the primes, `am.html` | done |
 | M29 The Notebook, part 1: cells, evaluation, notebooks saved as Lisp, `notebook.html` | done |
-| M30 The Notebook, part 2: formulas, plots and instruments as output | |
+| M30 The Notebook, part 2: Macsyma cells, formulas, plots and instruments as output, values as presentations | done |
 
 ## Building and running
 

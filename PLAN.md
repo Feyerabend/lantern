@@ -1266,6 +1266,24 @@ the preface in [docs/PREFACE.md](docs/PREFACE.md), into the manual,
     it back, names, wrapping, keys, clicks, the toolbar). The screen test
     types a cell, evaluates it, saves the notebook through the file server,
     and stops an endless cell with Abort.
+- **M30 — done (2026-12-08).** The Notebook, part 2 (`world/notebook.lisp`,
+  PRODUCTS.md).
+  - **Macsyma cells:** statements ended by `;` (shown) or `$`; results drawn
+    as formulas, (c n) and (d n); `plot2d` as a graph. In the file
+    `;;;; CELL MACSYMA n`, the lines as comments.
+  - **Values drawn:** boxes, Macsyma expressions, KEE instruments and lists
+    of them. `plot` graphs a Lisp function; Macsyma's `plot2d` and it share
+    `graph-box`, moved to `world/boxes.lisp`. Sliders are dragged in the
+    cell and run the rules; the instruments are redrawn when KEE changes.
+    Instruments print as `#<Instrument kind unit slot>`.
+  - **Presentations:** values and their parts, as the Listener presents
+    them, and every part of a formula. Use in Macsyma inserts into the cell
+    being edited; Differentiate, Integrate, Expand and Float make a Macsyma
+    cell and evaluate it.
+  - **Tests:** `tests/lisp/notebook.lisp`, now 125 checks (Macsyma cells and
+    their file, drawn values, presentations in the window, a slider
+    dragged, Macsyma's commands). The example notebook has a Macsyma cell,
+    a plot and an oven's instruments, which `docs/notebook.png` shows.
 - **The screen panel — done (2026-12-08).** `host/index.html` and
   `host/host.js`, after Balloon's: a panel in the bottom right corner with
   the size of the machine's pixels (1× to 4× page pixels), the screen's
@@ -1670,9 +1688,12 @@ Lantern is 1.0:
 - **Done when:** a cell typed and evaluated keeps its value, an error or an
   Abort stays with its cell, and a saved notebook reads back the same.
 
-### M30 — The Notebook, part 2: formulas, plots and instruments
+### M30 — The Notebook, part 2: formulas, plots and instruments (done)
 - Macsyma cells, their results drawn as 2D formulas; plots of functions;
   KEE's instruments in cells; values as presentations.
+- **Done when:** a Macsyma cell shows its results as formulas whose parts
+  can be clicked, a plot and instruments are drawn in cells, a slider moves
+  the instruments on its slot, and the file keeps it all as Lisp.
 
 ## Repository layout (proposed)
 

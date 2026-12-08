@@ -4,10 +4,19 @@
 ;;;
 ;;; A notebook is a list of cells. A Lisp cell holds forms; Shift-Return (or
 ;;; c-Return) evaluates them in the world, as the Listener would, and keeps
-;;; what they printed and the value of the last one under the cell. A text
+;;; what they printed and the value of the last one under the cell. A
+;;; Macsyma cell holds lines of Macsyma, each ended by ; (or $, not to show
+;;; it), and its results are drawn as formulas, plots as graphs. A text
 ;;; cell holds prose: a line starting "# " is a heading. A cell is edited as
 ;;; in Zmacs, with the same keys (world/editor.lisp's EDITING-MIXIN): the
 ;;; cell being edited is the buffer.
+;;;
+;;; Some values are drawn rather than printed: a box (world/boxes.lisp),
+;;; such as (plot #'sin 0 10) gives; a Macsyma expression; a KEE instrument,
+;;; or a list of them, live on their slots: a slider dragged puts the value.
+;;; The values shown are presentations, as in the Listener: Mouse-L on one
+;;; inspects it (on a part of a formula, puts it into the cell), Mouse-R
+;;; offers the commands for it.
 ;;;
 ;;; A notebook is saved as a .lisp file, where the files of the world are
 ;;; kept, so it loads as Lisp too: text cells and outputs are comments.
@@ -18,6 +27,10 @@
 ;;;   (defun square (x) (* x x))
 ;;;   ;;;; OUTPUT
 ;;;   ;; => SQUARE
+;;;   ;;;; CELL MACSYMA 2
+;;;   ;; integrate(x^2, x);
+;;;   ;;;; OUTPUT
+;;;   ;; => x^3/3
 ;;;
 ;;;   (notebook)                 open the Notebook, or select it
 ;;;   (notebook "squares.lisp")  open a saved notebook
@@ -27,14 +40,16 @@
 ;;; ---- cells and notebooks ------------------------------------------------------------
 
 (defclass nb-cell ()
-  ((kind :initarg :kind :initform :lisp :accessor cell-kind)     ; :lisp or :text
+  ((kind :initarg :kind :initform :lisp :accessor cell-kind)     ; :lisp, :macsyma or :text
    (buffer :initarg :buffer :accessor cell-buffer)               ; an editor buffer, not in *BUFFERS*
-   (output :initform nil :accessor cell-output)                  ; ((style . line) ...): :print, :value, :error
+   (output :initform nil :accessor cell-output)                  ; ((style . line) ...): :print, :value, :error;
+                                                                 ; (:graphic . nb-graphic), drawn
+   (presented :initform nil :accessor cell-presented)            ; ((entry start end object id) ...) in value lines
    (number :initform nil :accessor cell-number)                  ; In n, once evaluated
    (values :initform nil :accessor cell-values)))                ; the values of the last form
 
 (defmethod print-object ((c nb-cell) stream)
-  (format stream "#<~A cell ~S>" (if (eq (cell-kind c) :text) "Text" "Lisp")
+  (format stream "#<~A cell ~S>" (case (cell-kind c) (:text "Text") (:macsyma "Macsyma") (t "Lisp"))
           (short-printed (cell-text c) 24)))
 
 (defun nb-buffer (lines)
@@ -79,11 +94,95 @@
 
 (defun nb-clip (s n) (if (> (length s) n) (string-append (substring s 0 n) " ...") s))
 
-;; Evaluate CELL's forms in order, in the world; keep what they print and the
-;; values of the last, or the error that stopped them. => the values
+;;; Values drawn, not printed: an NB-GRAPHIC under the cell. KIND is :box (a
+;;; box, drawn as it is), :macsyma (an expression, drawn as a formula when
+;;; the notebook's window lays it out, so that its parts are presentations
+;;; in that window) or :instruments (a list of KEE instruments). TEXT is what
+;;; the file keeps of it.
+(defstruct nb-graphic kind object text box)
+
+(defun nb-instrument-p (x) (and (find-class 'instrument nil) (typep x 'instrument)))
+
+(defun nb-graphic-for (v)
+  (cond ((box-p v)
+         (make-nb-graphic :kind :box :object v :box v
+                          :text (format nil "#<Box ~Ax~A>" (box-width v) (box-height v))))
+        ((and (fboundp 'macsyma-expression-p) (macsyma-expression-p v))
+         (make-nb-graphic :kind :macsyma :object (macsyma-form v) :text (macsyma-string (macsyma-form v))))
+        ((nb-instrument-p v)
+         (make-nb-graphic :kind :instruments :object (list v) :text (prin1-to-string v)))
+        ((and (consp v) (proper-list-p v) (every #'nb-instrument-p v))
+         (make-nb-graphic :kind :instruments :object v :text (nb-clip (prin1-to-string v) *nb-max-value*)))))
+
+;; OBJECT printed as the Listener presents it: => the text, and the
+;; places of OBJECT and its parts in it, ((start end object) ...)
+(defun nb-present-string (object)
+  (let ((out (make-string-output-stream)) (pos 0) (ranges nil))
+    (labels ((put (s) (write-string s out) (setq pos (+ pos (length s))))
+             (walk (x depth)
+               (let ((start pos))
+                 (cond ((and (consp x) (< depth 6) (proper-list-p x)
+                             (not (and (eq (car x) 'quote) (consp (cdr x)) (null (cddr x)))))
+                        (put "(")
+                        (let ((first t))
+                          (dolist (e x)
+                            (unless first (put " "))
+                            (setq first nil)
+                            (when (> pos *nb-max-value*) (put "...") (return))
+                            (walk e (1+ depth))))
+                        (put ")"))
+                       ((and (vectorp x) (not (stringp x)) (not (tagged-vector-p x)) (not (%array-header-p x)) (< depth 6))
+                        (put "#(")
+                        (dotimes (i (length x))
+                          (when (> i 0) (put " "))
+                          (when (> pos *nb-max-value*) (put "...") (return))
+                          (walk (aref x i) (1+ depth)))
+                        (put ")"))
+                       (t (put (prin1-to-string x))))
+                 (push (list start pos x) ranges))))
+      (walk object 0)
+      (values (get-output-stream-string out) ranges))))
+
+;; the output lines of value V, ((:value . line) ...), and their
+;; presentations pushed on CELL's
+(defun nb-value-lines (v cell)
+  (let ((g (nb-graphic-for v)))
+    (if g
+        (list (cons :graphic g))
+        (multiple-value-bind (text ranges) (nb-present-string v)
+          (let ((clipped (nb-clip text *nb-max-value*)) (base 0) (lines nil))
+            (dolist (l (split-lines clipped))
+              (let ((entry (cons :value l)) (end (+ base (length l))))
+                (dolist (r ranges)
+                  (let ((s (max (first r) base)) (e (min (second r) end (length text))))
+                    (when (< s e)
+                      (push (list entry (- s base) (- e base) (third r) r) (cell-presented cell)))))
+                (push entry lines)
+                (setq base (1+ end))))
+            (nreverse lines))))))
+
+;; the statements of Macsyma TEXT: ((string . shown) ...), each ended by ; or $
+(defun nb-statements (text)
+  (let ((r nil) (start 0))
+    (dotimes (i (length text))
+      (when (memq (aref text i) '(#\; #\$))
+        (push (cons (substring text start (1+ i)) (eq (aref text i) #\;)) r)
+        (setq start (1+ i))))
+    (when (> (length (string-trim '(#\Space #\Newline #\Tab) (substring text start))) 0)
+      (push (cons (substring text start) t) r))
+    (remove-if (lambda (st) (= (length (string-trim '(#\Space #\Newline #\Tab #\; #\$) (car st))) 0))
+               (nreverse r))))
+
+;; Evaluate CELL's forms in order, in the world (a Macsyma cell's
+;; statements, in Macsyma); keep what they print and the values of the
+;; last, or the error that stopped them. => the values (of a Macsyma cell,
+;; the results shown)
 (defun evaluate-cell (cell &optional nb)
-  (when (and (eq (cell-kind cell) :lisp) (> (length (string-trim '(#\Space #\Newline) (cell-text cell))) 0))
+  (when (and (memq (cell-kind cell) '(:lisp :macsyma))
+             (> (length (string-trim '(#\Space #\Newline) (cell-text cell))) 0))
+    (when (eq (cell-kind cell) :macsyma) (load-product :macsyma))
     (let* ((pieces nil) (bol t) (results nil) (failure nil) (text (cell-text cell)) (pos 0)
+           (macsyma (eq (cell-kind cell) :macsyma))
            (out (make-stream (lambda (s string)
                                (when (> (length string) 0)
                                  (push string pieces)
@@ -96,33 +195,41 @@
               (handler-case
                   (let ((*standard-output* out)
                         (*standard-input* (make-input-stream "" (lambda () (error "A cell cannot read input")))))
-                    (loop
-                      (let ((r (%read-from-string text pos)))
-                        (unless (consp r) (return nil))
-                        (setq results (multiple-value-list (eval (car r))) pos (cdr r)))))
+                    (if macsyma
+                        (dolist (st (nb-statements text))
+                          (let ((r (macsyma-eval (car st))))
+                            (when (and r (cdr st)) (setq results (append results (list r))))))
+                        (loop
+                          (let ((r (%read-from-string text pos)))
+                            (unless (consp r) (return nil))
+                            (setq results (multiple-value-list (eval (car r))) pos (cdr r))))))
                 (error (c) (setq failure c)))
               (setq finished t))
           (unless finished
-            (setf (cell-output cell) (list (cons :error "Aborted")) (cell-values cell) nil))))
+            (setf (cell-output cell) (list (cons :error "Aborted")) (cell-values cell) nil (cell-presented cell) nil))))
+      (setf (cell-presented cell) nil)
       (let ((lines nil))
         (dolist (l (split-lines (apply #'string-append (reverse pieces)))) (push (cons :print l) lines))
         (when (and lines (= (length (cdr (first lines))) 0)) (pop lines))     ; the last newline
         (setq lines (reverse lines))                                         ; and those before the first,
         (loop (if (and lines (= (length (cdr (first lines))) 0)) (pop lines) (return)))   ; as from PRINT
         (setq lines (reverse lines))
-        (if failure
-            (push (cons :error (nb-condition-text failure)) lines)
-            (unless (and results (eq (car results) '%no-value))
-              (setq *** ** ** * * (car results) /// // // / / results)
-              (dolist (v results)
-                (dolist (l (split-lines (nb-clip (prin1-to-string v) *nb-max-value*))) (push (cons :value l) lines)))))
+        (cond (macsyma                                                       ; the results before any error
+               (dolist (r results)
+                 (push (cons :graphic (make-nb-graphic :kind :macsyma :object r :text (macsyma-string r))) lines))
+               (when failure (push (cons :error (nb-condition-text failure)) lines)))
+              (failure (push (cons :error (nb-condition-text failure)) lines))
+              ((and results (eq (car results) '%no-value)))
+              (t (setq *** ** ** * * (car results) /// // // / / results)
+                 (dolist (v results)
+                   (dolist (l (nb-value-lines v cell)) (push l lines)))))
         (setq lines (nreverse lines))
         (when (> (length lines) *nb-max-output*)
           (setq lines (append (subseq lines 0 *nb-max-output*)
                               (list (cons :print (format nil "... ~A more lines" (- (length lines) *nb-max-output*)))))))
-        (setf (cell-output cell) lines (cell-values cell) (if failure nil results))
+        (setf (cell-output cell) lines (cell-values cell) (if (and failure (not macsyma)) nil results))
         (when nb (setf (notebook-changed nb) t))
-        (if failure nil results)))))
+        (if (and failure (not macsyma)) nil results)))))
 
 (defun evaluate-notebook (nb)
   (dolist (c (notebook-cells nb)) (evaluate-cell c nb))
@@ -138,17 +245,23 @@
                      ";;; \";;;; CELL\" lines; text and outputs are comments."
                      "")))
     (dolist (c (notebook-cells nb))
-      (if (eq (cell-kind c) :text)
-          (progn (setq lines (append lines (list ";;;; CELL TEXT")))
-                 (dolist (l (split-lines (cell-text c)))
-                   (setq lines (append lines (list (if (= (length l) 0) ";;" (string-append ";; " l)))))))
-          (progn (setq lines (append lines (list (if (cell-number c) (format nil ";;;; CELL LISP ~A" (cell-number c)) ";;;; CELL LISP"))
-                                     (split-lines (cell-text c))))
-                 (when (cell-output c)
-                   (setq lines (append lines (list ";;;; OUTPUT")
-                                       (mapcar (lambda (o) (string-append (case (car o) (:value ";; => ") (:error ";; >> ") (t ";; "))
-                                                                          (cdr o)))
-                                               (cell-output c)))))))
+      (flet ((commented (text) (mapcar (lambda (l) (if (= (length l) 0) ";;" (string-append ";; " l))) (split-lines text))))
+        (if (eq (cell-kind c) :text)
+            (setq lines (append lines (list ";;;; CELL TEXT") (commented (cell-text c))))
+            (let ((kind (if (eq (cell-kind c) :macsyma) "MACSYMA" "LISP")))
+              ;; a Macsyma cell's lines are comments too, so the file still loads as Lisp
+              (setq lines (append lines (list (if (cell-number c) (format nil ";;;; CELL ~A ~A" kind (cell-number c))
+                                                  (string-append ";;;; CELL " kind)))
+                                  (if (eq (cell-kind c) :macsyma) (commented (cell-text c)) (split-lines (cell-text c)))))
+              (when (cell-output c)
+                (setq lines (append lines (list ";;;; OUTPUT")
+                                    (mapcar (lambda (o)
+                                              (case (car o)
+                                                (:value (string-append ";; => " (cdr o)))
+                                                (:graphic (string-append ";; => " (nb-graphic-text (cdr o))))
+                                                (:error (string-append ";; >> " (cdr o)))
+                                                (t (string-append ";; " (cdr o)))))
+                                            (cell-output c))))))))
       (setq lines (append lines (list ""))))
     (let ((s "") (first t))
       (dolist (l lines s) (setq s (if first l (string-append s *newline-string* l)) first nil)))))
@@ -168,8 +281,8 @@
       (dolist (l (split-lines text))
         (cond ((nb-prefix-p ";;;; CELL" l)
                (finish)
-               (setq cell (make-cell (if (string-search "TEXT" l) :text :lisp)))
-               (let ((n (ignore-errors (car (%read-from-string l 14)))))
+               (setq cell (make-cell (cond ((string-search "TEXT" l) :text) ((string-search "MACSYMA" l) :macsyma) (t :lisp))))
+               (let ((n (ignore-errors (car (%read-from-string l (if (eq (cell-kind cell) :macsyma) 17 14))))))
                  (when (and (integerp n) (not (string-search "TEXT" l)))
                    (setf (cell-number cell) n) (setq count (max count n)))))
               ((and cell (nb-prefix-p ";;;; OUTPUT" l)) (setq in-output t))
@@ -179,7 +292,7 @@
                            ((nb-prefix-p ";; >> " l) (cons :error (substring l 6)))
                            (t (cons :print (uncomment l))))
                      output))
-              ((eq (cell-kind cell) :text) (push (uncomment l) body))
+              ((memq (cell-kind cell) '(:text :macsyma)) (push (uncomment l) body))
               (t (push l body))))
       (finish))
     (let ((nb (make-notebook name (nreverse cells))))
@@ -220,12 +333,17 @@
    (scroll :initform 0 :accessor nb-scroll)              ; pixels of the notebook above the window
    (layout :initform nil :accessor nb-layout)            ; ((cell top bottom input-y) ...)
    (hits :initform nil :accessor nb-hits)                ; ((x y w h . action) ...)
+   (records :initform nil :accessor nb-records)          ; presentations: #(object x y w h id)
+   (sliders :initform nil :accessor nb-sliders)          ; ((instrument x y w h) ...) as drawn
+   (drag :initform nil :accessor nb-drag)                ; the slider being dragged
+   (seen :initform 0 :accessor nb-seen)                  ; *KEE-CHANGES* when the instruments were drawn
    (back :initform nil :accessor nb-back)))
 
 (defvar *nb-gutter* 44)                 ; In n: and Out n: to the left of the cells
 (defvar *nb-buttons*
   '(("Evaluate" . :evaluate) ("Evaluate All" . :evaluate-all) ("New Cell" . :new-cell)
-    ("Text/Lisp" . :toggle-kind) ("Delete Cell" . :delete-cell) ("Save" . :save) ("Open" . :open)))
+    ("Text/Lisp" . :toggle-kind) ("Macsyma" . :macsyma-kind) ("Delete Cell" . :delete-cell)
+    ("Save" . :save) ("Open" . :open)))
 
 (defun nb-cell (w) (nth (nb-current w) (notebook-cells (nb-notebook w))))
 
@@ -264,9 +382,46 @@
       (list s)
       (cons (substring s 0 cols) (nb-chop (substring s cols) cols))))
 
+;;; ---- graphics under a cell ------------------------------------------------------------
+
+(defvar *mbox-window* nil)        ; as in macsyma.lisp: the window a formula's parts are presented in
+
+;; the graph of F, a function of a number, from LOW to HIGH: a box, which a
+;; cell draws, e.g. (plot #'sin 0 10)
+(defun plot (f low high &key (width 300) (height 140))
+  (graph-box (lambda (x) (funcall f x)) low high nil width height))
+
+(defvar *nb-instrument-width* 150)
+(defvar *nb-instrument-height* 110)
+
+;; where the instruments of graphic G go in WIDTH: => ((instrument dx dy w h) ...), height
+(defun nb-instrument-places (g width)
+  (let ((x 0) (y 0) (places nil) (iw *nb-instrument-width*) (ih *nb-instrument-height*))
+    (dolist (i (nb-graphic-object g))
+      (let ((w (+ (* iw (max 1 (instrument-span i))) (* 8 (1- (max 1 (instrument-span i)))))))
+        (when (and (> x 0) (> (+ x w) width)) (setq x 0 y (+ y ih 8)))
+        (push (list i x y w ih) places)
+        (setq x (+ x w 8))))
+    (values (nreverse places) (+ y ih))))
+
+;; G's box, made for window W the first time: NIL if it cannot be drawn
+(defun nb-graphic-drawing (w g)
+  (when (and (eq (nb-graphic-kind g) :macsyma) (null (nb-graphic-box g)))
+    (setf (nb-graphic-box g)
+          (or (handler-case (let ((*mbox-window* w)) (mbox (nb-graphic-object g))) (error () nil)) :none)))
+  (let ((b (nb-graphic-box g))) (if (eq b :none) nil b)))
+
+;; how high graphic G is drawn in WIDTH, or NIL if it is to be printed instead
+(defun nb-graphic-height (w g width)
+  (if (eq (nb-graphic-kind g) :instruments)
+      (+ 6 (nth-value 1 (nb-instrument-places g width)))
+      (let ((b (nb-graphic-drawing w g))) (and b (+ (box-height b) 8)))))
+
 ;; The rows of each cell, top to bottom, from 0 at the top of the notebook:
 ;; ((cell top bottom input-y rows) ...), a row being (y font text style) and
-;; style :input, :print, :value, :error, :text or :label
+;; style :input, :print, :value, :error, :text or :label; a :value row goes
+;; on with (entry offset), its output line and where in it the row starts;
+;; a graphic row is (y nil graphic :graphic height)
 (defun nb-lay-out (w)
   (let* ((g (nb-geometry w)) (width (- (getf g :right) (getf g :x0))) (cols (nb-cols w))
          (lh (line-height)) (y 6) (out nil) (current (nb-cell w)) (big (large-font :bold t)))
@@ -287,23 +442,30 @@
               (when (cell-output c)
                 (setq y (+ y 3))
                 (dolist (o (cell-output c))
-                  (dolist (part (nb-chop (cdr o) cols))
-                    (push (list y (if (eq (car o) :error) *font-bold* *font-fixed*) part (car o)) rows)
-                    (setq y (+ y lh)))))))
+                  (let ((h (and (eq (car o) :graphic) (nb-graphic-height w (cdr o) width))) (off 0))
+                    (cond (h (push (list y nil (cdr o) :graphic h) rows) (setq y (+ y h)))
+                          (t (dolist (part (nb-chop (if (eq (car o) :graphic) (nb-graphic-text (cdr o)) (cdr o)) cols))
+                               (push (list y (if (eq (car o) :error) *font-bold* *font-fixed*) part
+                                           (if (eq (car o) :graphic) :value (car o)) o off)
+                                     rows)
+                               (setq off (+ off (length part)) y (+ y lh))))))))))
         (when (= y top) (setq y (+ y lh)))                                  ; an empty text cell
         (push (list c top y input-y (nreverse rows)) out)
         (setq y (+ y 8))))
     (setf (nb-layout w) (nreverse out))
     y))
 
-;; scroll so that the cursor is in the window
+;; scroll so that the cursor is in the window, and as much of its cell's
+;; output under it as fits
 (defun nb-show-point (w)
   (let* ((g (nb-geometry w)) (h (- (getf g :bottom) (getf g :top)))
          (e (find (nb-cell w) (nb-layout w) :key #'first)) (b (editor-buffer w)) (lh (line-height)))
     (when e
       (let ((y (+ (fourth e) (* (buf-line b) lh))))
         (cond ((< y (nb-scroll w)) (setf (nb-scroll w) (max 0 (- y lh))))
-              ((> (+ y lh) (+ (nb-scroll w) h)) (setf (nb-scroll w) (+ (- y h) (* 2 lh)))))))))
+              ((> (+ y lh) (+ (nb-scroll w) h)) (setf (nb-scroll w) (+ (- y h) (* 2 lh)))))
+        (when (> (third e) (+ (nb-scroll w) h))
+          (setf (nb-scroll w) (max (nb-scroll w) (min (- y lh) (+ (- (third e) h) 4)))))))))
 
 (defun nb-draw (w)
   (unless (and (nb-back w) (= (bitmap-width (nb-back w)) (window-width w))
@@ -311,7 +473,7 @@
     (setf (nb-back w) (make-bitmap (window-width w) (window-height w))))
   (let* ((r (window-inside w)) (b (nb-back w)) (g (nb-geometry w)) (x0 (getf g :x0))
          (top (getf g :top)) (bottom (getf g :bottom)) (right (getf g :right)) (lh (line-height))
-         (nb (nb-notebook w)) (cols (nb-cols w)) (hits nil))
+         (nb (nb-notebook w)) (cols (nb-cols w)) (hits nil) (records nil) (sliders nil) (cw (char-cell-width)))
     (nb-lay-out w)
     (draw-rectangle (first r) (second r) (third r) (fourth r) alu-seta 0 b)
     ;; the cells
@@ -321,25 +483,46 @@
           (when (and (< y1 bottom) (> y2 top))
             (dolist (row (fifth e))
               (let ((y (+ dy (first row))) (style (fourth row)) (s (third row)))
-                (when (and (>= y (- top lh)) (< y bottom))
+                (when (and (eq style :graphic) (< y bottom) (> (+ y (fifth row)) top))
+                  (nb-draw-graphic w s x0 y (- right x0) b
+                                   (lambda (object px py pw ph)
+                                     (when (and (>= py top) (<= (+ py ph) bottom))
+                                       (push (vector object px py pw ph nil) records)))
+                                   (lambda (i px py pw ph)
+                                     (when (and (>= py top) (<= (+ py ph) bottom))
+                                       (push (list i px py pw ph) sliders)))))
+                (when (and (>= y (- top lh)) (< y bottom) (not (eq style :graphic)))
+                  ;; the presentations in a value's row
+                  (when (and (eq style :value) (cdr (cdddr row)) (>= y top) (<= (+ y lh) bottom))
+                    (let* ((entry (car (cddddr row))) (off (cadr (cddddr row))) (end (+ off (length s))))
+                      (dolist (p (cell-presented c))
+                        (when (eq (first p) entry)
+                          (let ((s1 (max (second p) off)) (e1 (min (third p) end)))
+                            (when (< s1 e1)
+                              (push (vector (fourth p) (+ x0 (* cw (- s1 off))) y (* cw (- e1 s1)) lh (fifth p))
+                                    records)))))))
                   (if (and (eq style :input) (> (length s) cols))
                       (progn (draw-string (substring s 0 (1- cols)) x0 (1+ y) *font-fixed* alu-ior b)
                              (draw-string "!" (+ x0 (* (1- cols) (char-cell-width))) (1+ y) *font-bold* alu-ior b))
                       (draw-string s x0 (1+ y) (second row) alu-ior b))
                   (when (eq style :print)                          ; printed output in grey
                     (draw-rectangle x0 y (- right x0) lh alu-andca 120 b)))))
-            ;; In n: and Out n:
-            (when (and (eq (cell-kind c) :lisp) (cell-number c))
-              (let ((in (format nil "In ~A:" (cell-number c)))
-                    (o (find-if (lambda (row) (memq (fourth row) '(:value :error))) (fifth e))))
+            ;; In n: and Out n:, for Macsyma (cn) and (dn)
+            (when (or (eq (cell-kind c) :macsyma) (and (eq (cell-kind c) :lisp) (cell-number c)))
+              (let ((in (cond ((eq (cell-kind c) :lisp) (format nil "In ~A:" (cell-number c)))
+                              ((cell-number c) (format nil "(c~A)" (cell-number c)))
+                              (t "(c)")))
+                    (o (find-if (lambda (row) (memq (fourth row) '(:value :error :graphic))) (fifth e))))
                 (draw-string in (- x0 6 (string-width in *font-fixed*)) (+ y1 1) *font-fixed* alu-ior b)
                 (draw-rectangle (- x0 6 (string-width in *font-fixed*)) y1 (string-width in *font-fixed*) lh alu-andca 120 b)
                 (when o
-                  (let ((s (if (eq (fourth o) :error) "Error:" (format nil "Out ~A:" (cell-number c)))))
+                  (let ((s (cond ((eq (fourth o) :error) "Error:")
+                                 ((eq (cell-kind c) :macsyma) (format nil "(d~A)" (cell-number c)))
+                                 (t (format nil "Out ~A:" (cell-number c))))))
                     (draw-string s (- x0 6 (string-width s *font-fixed*)) (+ dy (first o) 1) *font-fixed* alu-ior b)
                     (draw-rectangle (- x0 6 (string-width s *font-fixed*)) (+ dy (first o)) (string-width s *font-fixed*) lh
                                     alu-andca 120 b)))))
-            (when (and (eq (cell-kind c) :lisp) (find :error (fifth e) :key #'fourth))
+            (when (and (not (eq (cell-kind c) :text)) (find :error (fifth e) :key #'fourth))
               (draw-rectangle (- x0 4) y1 2 (- y2 y1) alu-seta (ink :red) b))
             ;; the bracket on the right, thick for the cell being edited
             (let ((current (eq c (nb-cell w))) (bx (+ right 6)))
@@ -369,11 +552,69 @@
           (if (editor-minibuffer w)
               (draw-string echo (+ (first r) 4) (1+ (getf g :echo)) *font-fixed* alu-ior b)
               (draw-string status (+ (first r) 4) (1+ (getf g :echo)) *font-fixed* alu-ior b))))
-    (setf (nb-hits w) hits)
+    (setf (nb-hits w) hits (nb-records w) records (nb-sliders w) sliders)
+    (when (boundp '*kee-changes*) (setf (nb-seen w) *kee-changes*))
     (bitblt alu-seta (third r) (fourth r) b (first r) (second r) (window-bitmap w) (first r) (second r))
     (window-changed w)))
 
+;; Draw graphic G at X, Y in BITMAP, in WIDTH. REPORT is called as for
+;; DRAW-BOX, for each part that is a presentation; SLIDER for each slider
+(defun nb-draw-graphic (w g x y width bitmap report slider)
+  (if (eq (nb-graphic-kind g) :instruments)
+      (dolist (p (nb-instrument-places g width))
+        (let* ((i (first p)) (old (instrument-rect i)) (ix (+ x (second p))) (iy (+ y 3 (third p))))
+          (draw-instrument i bitmap ix iy (fourth p) (fifth p))
+          (setf (slot-value i 'rect) old)                   ; a panel's, if it is on one too
+          (if (eq (instrument-kind i) :slider)
+              (funcall slider i ix iy (fourth p) (fifth p))
+              (funcall report i ix iy (fourth p) (fifth p)))))
+      (let ((b (nb-graphic-drawing w g)))
+        (when b (draw-box b (+ x 2) (+ y 4 (box-ascent b)) bitmap report)))))
+
 (defmethod redisplay ((w notebook-window) what) (nb-draw w))
+
+;; the innermost presentation at X, Y
+(defmethod window-presentation-at ((w notebook-window) x y)
+  (let ((best nil))
+    (dolist (p (nb-records w))
+      (when (and (>= x (aref p 1)) (< x (+ (aref p 1) (aref p 3)))
+                 (>= y (aref p 2)) (< y (+ (aref p 2) (aref p 4)))
+                 (or (null best) (< (* (aref p 3) (aref p 4)) (* (aref best 3) (aref best 4)))))
+        (setq best p)))
+    best))
+
+;; a value cut over rows has a piece in each: its ID says which go together
+(defmethod presentation-rects ((w notebook-window) p)
+  (if (aref p 5)
+      (let ((rects nil))
+        (dolist (q (nb-records w) rects)
+          (when (eq (aref q 5) (aref p 5)) (push (list (aref q 1) (aref q 2) (aref q 3) (aref q 4)) rects))))
+      (list (list (aref p 1) (aref p 2) (aref p 3) (aref p 4)))))
+
+(defun nb-slider-at (w x y)
+  (find-if (lambda (s) (and (<= (second s) x (+ (second s) (fourth s))) (<= (third s) y (+ (third s) (fifth s)))))
+           (nb-sliders w)))
+
+;; the slider S dragged to X: it puts the value, and KEE's rules run
+(defun nb-slide (w i x)
+  (let ((s (find i (nb-sliders w) :key #'first)))
+    (when s
+      (let ((old (instrument-rect i)))
+        (setf (slot-value i 'rect) (cdr s))
+        (unwind-protect (panel-slide nil i x) (setf (slot-value i 'rect) old))))))
+
+;; KEE changed since the instruments were drawn
+(defun nb-stale-p (w)
+  (and (or (nb-sliders w) (some (lambda (p) (nb-instrument-p (aref p 0))) (nb-records w)))
+       (boundp '*kee-changes*) (/= (nb-seen w) *kee-changes*)))
+
+;; the strip charts shown note a change
+(defun nb-sample (w)
+  (dolist (c (notebook-cells (nb-notebook w)))
+    (dolist (o (cell-output c))
+      (when (and (eq (car o) :graphic) (eq (nb-graphic-kind (cdr o)) :instruments))
+        (dolist (i (nb-graphic-object (cdr o)))
+          (when (eq (instrument-kind i) :strip-chart) (instrument-sample i)))))))
 
 (defmethod draw-contents ((w notebook-window))
   (let ((b (nb-back w)) (r (window-inside w)))
@@ -396,8 +637,10 @@
            (nb-hits w)))
 
 (defmethod mouse-documentation ((w notebook-window) x y)
-  (let ((h (nb-hit w x y)))
-    (case (and h (nthcdr 4 h))
+  (let ((h (nb-hit w x y)) (s (nb-slider-at w x y)))
+    (case (if s :slider (and h (nthcdr 4 h)))
+      (:slider (format nil "Mouse-L, dragged: set the ~A of ~A; the rules run." (instrument-slot (first s)) (instrument-unit (first s))))
+      (:macsyma-kind "Mouse-L: make this cell a Macsyma cell, its lines ended by ;")
       (:evaluate "Mouse-L: evaluate this cell (Shift-Return).")
       (:evaluate-all "Mouse-L: evaluate every cell, top to bottom.")
       (:new-cell "Mouse-L: a new Lisp cell below this one.")
@@ -408,8 +651,13 @@
       (t "Notebook: Shift-Return evaluates a cell.  Keys as in Zmacs.  m-X: commands.  Page Up, Page Down scroll."))))
 
 (defmethod window-click ((w notebook-window) button x y)
-  (when (= button 0) (add-window-input w (list :click x y)))
-  nil)
+  (when (= button 0)
+    (if (nb-slider-at w x y)
+        (progn (add-window-input w (list :slide x y)) :track)
+        (progn (add-window-input w (list :click x y)) nil))))
+
+(defmethod window-track ((w notebook-window) x y) (add-window-input w (list :move x y)))
+(defmethod window-release ((w notebook-window) button x y) (add-window-input w '(:up)))
 
 ;;; ---- commands ------------------------------------------------------------------------------
 
@@ -436,17 +684,33 @@
     (nb-select w (min i (1- (length (notebook-cells nb)))))
     (message w "Cell deleted")))
 
-(defun nb-toggle-kind (w)
+(defun nb-set-kind (w kind)
   (let ((c (nb-cell w)))
-    (setf (cell-kind c) (if (eq (cell-kind c) :text) :lisp :text)
-          (cell-output c) nil (cell-number c) nil)
+    (setf (cell-kind c) kind (cell-output c) nil (cell-number c) nil (cell-presented c) nil)
     (setf (notebook-changed (nb-notebook w)) t)
-    (message w (if (eq (cell-kind c) :text) "A text cell: a line starting # is a heading" "A Lisp cell"))))
+    (message w (case kind
+                 (:text "A text cell: a line starting # is a heading")
+                 (:macsyma "A Macsyma cell: lines ended by ; are shown, by $ not")
+                 (t "A Lisp cell")))))
+
+;; Text/Lisp: a Lisp cell becomes text; text or Macsyma becomes Lisp
+(defun nb-toggle-kind (w) (nb-set-kind w (if (eq (cell-kind (nb-cell w)) :lisp) :text :lisp)))
+(defun nb-macsyma-kind (w) (nb-set-kind w :macsyma))
+
+;; a line of Macsyma sent by a command on a formula (Differentiate, ...):
+;; a Macsyma cell for it, evaluated, in place of an empty cell or after this one
+(defun nb-macsyma-line (w line)
+  (let ((c (nb-cell w)))
+    (if (= (length (string-trim '(#\Space #\Newline) (cell-text c))) 0)
+        (progn (setf (cell-kind c) :macsyma (cell-buffer c) (nb-buffer (list line)))
+               (nb-select w (nb-current w) t))
+        (nb-new-cell w :macsyma line))
+    (nb-evaluate w nil)))
 
 ;; Shift-Return: evaluate, then go on to the next cell (a new one at the end)
 (defun nb-evaluate (w &optional (go-on t))
   (let ((c (nb-cell w)))
-    (when (eq (cell-kind c) :lisp)
+    (unless (eq (cell-kind c) :text)
       (message w "Evaluating...")
       (nb-draw w)
       (evaluate-cell c (nb-notebook w))
@@ -505,7 +769,8 @@
 
 (defvar *nb-commands*
   '(("Evaluate Cell" . nb-evaluate) ("Evaluate All" . nb-evaluate-all) ("New Cell" . nb-new-cell)
-    ("Text Cell" . nb-toggle-kind) ("Lisp Cell" . nb-toggle-kind) ("Delete Cell" . nb-delete-cell)
+    ("Text Cell" . nb-toggle-kind) ("Lisp Cell" . nb-toggle-kind) ("Macsyma Cell" . nb-macsyma-kind)
+    ("Delete Cell" . nb-delete-cell)
     ("Save Notebook" . nb-save) ("Save Notebook As" . nb-save-as) ("Open Notebook" . nb-open)
     ("List Notebooks" . nb-list) ("Download Notebook" . nb-download) ("Upload Notebook" . nb-upload)
     ("New Notebook" . nb-new-notebook)))
@@ -523,12 +788,13 @@
       (cond ((null cmd) (message w "No such command"))
             ((and (string= (car cmd) "Text Cell") (eq (cell-kind (nb-cell w)) :text)) nil)
             ((and (string= (car cmd) "Lisp Cell") (eq (cell-kind (nb-cell w)) :lisp)) nil)
+            ((and (string= (car cmd) "Text Cell") (eq (cell-kind (nb-cell w)) :macsyma)) (nb-set-kind w :text))
             (t (funcall (cdr cmd) w))))))
 
 (defun nb-do (w action)
   (case action
     (:evaluate (nb-evaluate w)) (:evaluate-all (nb-evaluate-all w)) (:new-cell (nb-new-cell w))
-    (:toggle-kind (nb-toggle-kind w)) (:delete-cell (nb-delete-cell w))
+    (:toggle-kind (nb-toggle-kind w)) (:macsyma-kind (nb-macsyma-kind w)) (:delete-cell (nb-delete-cell w))
     (:save (nb-save w)) (:open (nb-open w))))
 
 (defun nb-page (w d)
@@ -555,6 +821,15 @@
                                                          (line-height)))
                                      (third p))))))
                   :scrolled))
+        (:slide (let ((s (nb-slider-at w (second e) (third e))))
+                  (setf (nb-drag w) (and s (first s)))
+                  (when s (nb-slide w (first s) (second e)))
+                  :scrolled))
+        (:move (when (nb-drag w) (nb-slide w (nb-drag w) (second e))) :scrolled)
+        (:up (setf (nb-drag w) nil) :scrolled)
+        (:kee-changed (nb-sample w) :scrolled)                  ; KEE changed: redraw the instruments
+        (:insert (insert-string w (second e)) nil)              ; from Use in Macsyma
+        (:eval (nb-macsyma-line w (second e)) nil)              ; from Differentiate, Integrate, ...
         (t nil))
       (let* ((code (aref e 1)) (raw (aref e 3)) (mods (logand raw bucky-bits)) (shift (/= 0 (logand raw 16)))
              (b (editor-buffer w)))
@@ -598,7 +873,8 @@
         (prefix nil))
     (nb-draw w)
     (loop
-      (let* ((e (editor-next-event w))
+      (let* ((e (progn (process-wait "Tyi" (lambda () (or (window-input w) (nb-stale-p w))))
+                       (if (window-input w) (take-window-input w) '(:kee-changed))))
              (what (catch :editor-quit
                      (let* ((done nil) (r (catch :abort (prog1 (nb-command w e prefix) (setq done t)))))
                        (unless done (message w "[Abort]"))                ; Abort (F1) threw past it
@@ -608,7 +884,7 @@
         (when (eq what :c-x) (message w "c-X-"))
         (when (eq what :altmode) (message w "Meta-"))
         (unless (eq what :scrolled) (nb-lay-out w) (nb-show-point w))
-        (nb-draw w)))))
+        (unless (window-input w) (nb-draw w))))))         ; more to do first: a slider dragged, keys typed ahead
 
 (defmethod window-process-function ((w notebook-window)) #'notebook-loop)
 
@@ -646,6 +922,18 @@ A notebook is cells. A Lisp cell is evaluated with Shift-Return, and what it pri
 (square 12345678901234567890)")
                                  (make-cell :text "An error stops the cell, and is shown under it rather than in the debugger:")
                                  (make-cell :lisp "(square 'seven)")
+                                 (make-cell :text "# Formulas, graphs and instruments
+A Macsyma cell's results are formulas. Mouse-L on a part puts it into the cell being edited; Mouse-R differentiates or integrates it.")
+                                 (make-cell :macsyma "integrate(x^2*sin(x), x);
+plot2d(sin(x)/x, [x, -10, 10]);")
+                                 (make-cell :text "A value can be a picture: PLOT graphs a Lisp function, and KEE's instruments show a slot. Drag the slider.")
+                                 (make-cell :lisp "(plot (lambda (x) (* x (sin x))) 0 20)")
+                                 (make-cell :lisp "(create-kb 'kitchen)
+(create-unit 'oven)
+(add-own-slot 'oven 'temperature :values '(180))
+(list (make-instrument :slider 'oven 'temperature :max 300 :label \"Set\")
+      (make-instrument :dial 'oven 'temperature :max 300)
+      (make-instrument :thermometer 'oven 'temperature :max 300))")
                                  (make-cell :lisp "")))))
     (evaluate-notebook nb)
     (notebook-saved nb)

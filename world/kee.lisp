@@ -779,6 +779,9 @@
    (history :initform nil :accessor instrument-history)              ; the strip chart's samples, latest first
    (rect :initform nil :accessor instrument-rect)))                  ; (x y w h) where it was drawn
 
+(defmethod print-object ((i instrument) stream)
+  (format stream "#<Instrument ~(~A~) ~A ~A>" (instrument-kind i) (instrument-unit i) (instrument-slot i)))
+
 (defun make-instrument (kind unit slot &rest options)
   (apply #'make-instance 'instrument :kind kind :unit unit :slot slot options))
 

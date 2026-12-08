@@ -911,48 +911,9 @@
     (error "Macsyma: plot2d(expression, [x, low, high])"))
   (list '%plot e (second range) (third range) (fourth range)))
 
-(defun mfmt (v)
-  (let ((r (/ (round (* v 100)) 100)))
-    (if (integerp r) (princ-to-string r) (format nil "~,2f" (float r)))))
-
 (defun plot-box (e x a b &optional object (width 220) (height 120))
-  (let* ((lo (mfloat a)) (hi (mfloat b)) (n 160) (xs nil) (ys nil))
-    (dotimes (i (1+ n))
-      (let* ((xv (+ lo (* (- hi lo) (/ i (float n)))))
-             (v (handler-case (mfloat (msubst xv x e)) (error () nil))))
-        (push xv xs) (push (and (realp v) v) ys)))
-    (setq xs (nreverse xs) ys (nreverse ys))
-    (let* ((good (sort (remove nil (copy-list ys)) #'<)) (m (length good)))
-      (when (< m 2) (error "Macsyma: plot2d: no real values to plot"))
-      (let* ((qlo (nth (floor (* m 0.02)) good)) (qhi (nth (min (1- m) (floor (* m 0.98))) good))
-             (ymin (car good)) (ymax (car (last good))))
-        (when (> (- ymax ymin) (* 10 (max 1.0e-9 (- qhi qlo)))) (setq ymin qlo ymax qhi))
-        (when (< (- ymax ymin) 1.0e-9) (setq ymin (- ymin 1) ymax (+ ymax 1)))
-        (let* ((pad (* 0.05 (- ymax ymin))) (ymin (- ymin pad)) (ymax (+ ymax pad))
-               (top-label (mfmt ymax)) (bottom-label (mfmt ymin))
-               (lw (+ 4 (max (string-width top-label *box-font*) (string-width bottom-label *box-font*))))
-               (top (- (+ (%quotient height 2) (box-axis))))   ; the frame's top, from the baseline
-               (bottom (+ top height))
-               (left lw) (right (+ lw width))
-               (rules (list (list left top right top) (list left bottom right bottom)
-                            (list left top left bottom) (list right top right bottom)))
-               (px (lambda (xv) (+ left (round (* width (/ (- xv lo) (- hi lo)))))))
-               (py (lambda (yv) (- bottom (round (* height (/ (- yv ymin) (- ymax ymin))))))))
-          ;; the axes, where they are inside
-          (when (< ymin 0 ymax) (let ((y0 (funcall py 0))) (push (list left y0 right y0) rules)))
-          (when (< lo 0 hi) (let ((x0 (funcall px 0))) (push (list x0 top x0 bottom) rules)))
-          ;; the curve, where both ends are inside
-          (let ((prev nil))
-            (loop for xv in xs for yv in ys do
-              (let ((pt (and yv (<= ymin yv ymax) (list (funcall px xv) (funcall py yv)))))
-                (when (and pt prev) (push (list (first prev) (second prev) (first pt) (second pt)) rules))
-                (setq prev pt))))
-          (%make-box :width (+ right 2) :ascent (+ (- top) 1) :descent (+ bottom 12)
-                     :rules rules
-                     :strings (list (list 0 (+ top 7) top-label) (list 0 bottom bottom-label)
-                                    (list left (+ bottom 11) (mfmt lo))
-                                    (list (- right (string-width (mfmt hi) *box-font*)) (+ bottom 11) (mfmt hi)))
-                     :object object))))))
+  (handler-case (graph-box (lambda (xv) (mfloat (msubst xv x e))) (mfloat a) (mfloat b) object width height)
+    (error () (error "Macsyma: plot2d: no real values to plot"))))
 
 ;;; ---- reading Macsyma's language ------------------------------------------------
 ;;;

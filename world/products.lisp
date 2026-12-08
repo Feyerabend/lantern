@@ -137,7 +137,7 @@
 (defproduct :kee :title "KEE" :menu "KEE knowledge bases"
             :file "kee.lisp" :start kee :edition kee-edition
             :autoload (find-kee-window create-kb find-kb create-unit find-unit add-own-slot add-member-slot
-                       get-value get-values put-value put-values kee-example
+                       get-value get-values put-value put-values kee-example make-instrument
                        forward-chain find-value query why explain kee-panel plant-panel))
 
 (defproduct :am :title "AM" :menu "AM, the Automated Mathematician"
