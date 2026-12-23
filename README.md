@@ -328,8 +328,7 @@ Run it: [https://feyerabend.github.io/lantern/notebook.html](https://feyerabend.
 Plexi, Macsyma, the Document Examiner, S-Paint, S-Geometry, KEE, AM and the Notebook are Lantern's *layered products*, as Symbolics
 called the programs it sold to run on Genera. A product is loaded the first
 time it is used, so the machine boots without them; `(load-product
-:macsyma)` loads one at once. [PRODUCTS.md](PRODUCTS.md) is the plan for
-the others.
+:macsyma)` loads one at once.
 
 ## Building
 
@@ -364,9 +363,6 @@ Run Plexi, in colour: [https://feyerabend.github.io/lantern/plexi.html](https://
   and the language.
 - [docs/LISP-MACHINES.md](docs/LISP-MACHINES.md): the original machines,
   and how each part of Lantern compares with them.
-- [PLAN.md](PLAN.md): how it was built, milestone by milestone.
-- [PRODUCTS.md](PRODUCTS.md): the layered products: Plexi and Macsyma, and
-  the Document Examiner, S-Paint, S-Geometry, KEE, AM and the Notebook.
 
 ## The source
 

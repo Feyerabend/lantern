@@ -11,7 +11,7 @@
 #include "lisp.h"
 
 #ifndef HEAP_WORDS
-#define HEAP_WORDS (UINT64_C(1) << 21)   /* 16 MiB per semispace: the products need room (PRODUCTS.md) */
+#define HEAP_WORDS (UINT64_C(1) << 21)   /* 16 MiB per semispace: the products need room */
 #endif
 #define HEAP_RESERVE 16384
 

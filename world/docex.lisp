@@ -11,7 +11,7 @@
 ;;; back to, and a command line at the bottom.
 ;;;
 ;;; The documents are Lantern's own Markdown files (README, PREFACE,
-;;; OVERVIEW, LISP-MACHINES, PRODUCTS, PLAN). The Makefile puts them in the
+;;; OVERVIEW, LISP-MACHINES). The Makefile puts them in the
 ;;; world's source after this file, and they are read from there, so the
 ;;; single-file pages have them too. A document is split into topics at its
 ;;; headings of level 1 and 2.
@@ -31,7 +31,7 @@
 
 (defvar *docex-files*
   '(("README.md" "Read Me") ("PREFACE.md" "Preface") ("OVERVIEW.md" "Overview")
-    ("LISP-MACHINES.md" "Lisp Machines") ("PRODUCTS.md" "Products") ("PLAN.md" "Plan")))
+    ("LISP-MACHINES.md" "Lisp Machines")))
 
 (defstruct docex-doc file name topics)
 (defstruct docex-topic doc title level blocks anchors (text nil))

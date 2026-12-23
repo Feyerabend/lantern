@@ -3,8 +3,7 @@
 ;;;
 ;;; Symbolics sold Genera, and on top of it layered products: Macsyma, Plexi,
 ;;; the Document Examiner and others, each bought on its own and each running
-;;; in the same world as everything else. Lantern's products are declared here
-;;; (PRODUCTS.md is the plan for them):
+;;; in the same world as everything else. Lantern's products are declared here:
 ;;;
 ;;;   (defproduct :plexi :title "Plexi" :menu "Plexi neural networks"
 ;;;               :file "plexi.lisp" :start plexi :edition plexi-edition)

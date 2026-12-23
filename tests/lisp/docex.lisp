@@ -25,10 +25,10 @@
   (check (second (nth 9 b)) 3))
 
 ;;; text: styles, code, links, pictures
-(let ((r (docex-runs "a **b** *c* `load-product` [PLAN.md](PLAN.md) ![pic](p.png) \\*d")))
+(let ((r (docex-runs "a **b** *c* `load-product` [OVERVIEW.md](OVERVIEW.md) ![pic](p.png) \\*d")))
   (check (mapcar (lambda (x) (aref x 1)) r) '(:plain :bold :plain :italic :plain :code :plain :plain :plain :italic :plain))
   (check (aref (nth 5 r) 2) 'load-product)                      ; a Lisp name that is defined
-  (check (docex-link-target (aref (nth 7 r) 2)) "PLAN.md")
+  (check (docex-link-target (aref (nth 7 r) 2)) "OVERVIEW.md")
   (check (aref (nth 9 r) 0) "[picture: pic]")
   (check (aref (nth 10 r) 0) " *d"))
 (check (docex-code-object "(macsyma)") 'macsyma)
@@ -39,7 +39,7 @@
 
 ;;; the documents, from the world's source
 (check (mapcar #'docex-doc-file (docex-documents))
-       '("README.md" "PREFACE.md" "OVERVIEW.md" "LISP-MACHINES.md" "PRODUCTS.md" "PLAN.md"))
+       '("README.md" "PREFACE.md" "OVERVIEW.md" "LISP-MACHINES.md"))
 (check (docex-topic-title (car (docex-doc-topics (docex-find-doc "PREFACE.md")))) "Preface")
 (check (and (member "docex.lisp" *docex-world-files* :test #'string=) t) t)
 (check (> (length (prin1-to-string (car (docex-doc-topics (docex-find-doc "PREFACE.md"))))) 0) t)  ; prints, and ends
@@ -61,7 +61,7 @@
 (check (docex-lookup "  ") nil)
 
 ;;; layout: items in order, a link underlined, wider text taller
-(let* ((tp (car (docex-doc-topics (docex-find-doc "PRODUCTS.md"))))
+(let* ((tp (car (docex-doc-topics (docex-find-doc "LISP-MACHINES.md"))))
        (small (docex-layout tp 500 nil)) (large (docex-layout tp 500 t))
        (items (aref small 0)))
   (check (let ((ok t)) (dotimes (i (1- (length items))) (when (> (aref (aref items i) 1) (aref (aref items (1+ i)) 1)) (setq ok nil))) ok) t)
@@ -86,10 +86,10 @@
     (docex-do w (list :button (car *docex-buttons*)))          ; Back
     (check (docex-topic w) a)
     (check (docex-bookmarks w) (list a b))
-    (docex-do w (list :follow (make-docex-link :target "PLAN.md#milestones")))
-    (check (docex-topic-doc (docex-topic w)) "PLAN.md")
+    (docex-do w (list :follow (make-docex-link :target "docs/OVERVIEW.md#the-language")))
+    (check (docex-topic-doc (docex-topic w)) "OVERVIEW.md")
     (docex-do w (list :follow (make-docex-link :target "https://example.org")))
-    (check (docex-topic-doc (docex-topic w)) "PLAN.md")          ; stays, and says why
+    (check (docex-topic-doc (docex-topic w)) "OVERVIEW.md")      ; stays, and says why
     (check (and (search "outside" (docex-message w)) t) t)
     (docex-key w (vector ev-key-down key-page-down 0 0))
     (check (> (docex-scroll w) 0) t)

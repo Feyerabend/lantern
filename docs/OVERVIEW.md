@@ -216,8 +216,7 @@ keeps it.
 The Document Examiner was Genera's reader for the Symbolics documentation
 (Genera 7, 1986; J. H. Walker, *Document Examiner*, Hypertext '87).
 Lantern's, in `world/docex.lisp`, reads Lantern's own Markdown documents:
-the README, the preface, this overview, LISP-MACHINES, PRODUCTS and the
-plan. The Makefile puts them in the world's source after the products, so
+the README, the preface, this overview and LISP-MACHINES. The Makefile puts them in the world's source after the products, so
 the single-file pages have them too, and they are read and split into
 topics, at their headings of level 1 and 2, the first time the reader is
 opened. `docex.html` starts with it open.

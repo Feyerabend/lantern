@@ -60,7 +60,7 @@ build/web/lisp.html: build/web/kernel.wasm host/index.html host/host.js tools/si
 build/web/plexi.html: build/web/kernel.wasm host/index.html host/host.js tools/single.py
 	$(PYTHON) -I tools/single.py host/index.html host/host.js build/web/kernel.wasm plexi Plexi > $@
 
-# the Macsyma edition: the machine with a Macsyma window open (PRODUCTS.md)
+# the Macsyma edition: the machine with a Macsyma window open
 build/web/macsyma.html: build/web/kernel.wasm host/index.html host/host.js tools/single.py
 	$(PYTHON) -I tools/single.py host/index.html host/host.js build/web/kernel.wasm macsyma Macsyma > $@
 
@@ -99,11 +99,11 @@ WORLD = world/boot.lisp world/compiler.lisp world/streams.lisp world/objects.lis
         world/listener.lisp world/presentations.lisp world/debugger.lisp world/editor.lisp world/peek.lisp world/demo.lisp \
         world/color.lisp world/boxes.lisp world/products.lisp
 
-# The layered products (world/products.lisp, PRODUCTS.md): in the world's
+# The layered products (world/products.lisp): in the world's
 # source after the files above, but compiled only when first used
 PRODUCTS = world/plexi.lisp world/macsyma.lisp world/docex.lisp world/paint.lisp world/geometry.lisp world/kee.lisp world/am.lisp world/notebook.lisp
 # the documents the Document Examiner reads, after the products (docex.lisp)
-DOCUMENTS = README.md docs/PREFACE.md docs/OVERVIEW.md docs/LISP-MACHINES.md PRODUCTS.md PLAN.md
+DOCUMENTS = README.md docs/PREFACE.md docs/OVERVIEW.md docs/LISP-MACHINES.md
 
 build/font_5x9.lisp: fonts/5x9.txt tools/mkfont.py
 	@mkdir -p build
@@ -141,7 +141,7 @@ test: build/lisp build/lisp-asan build/shot
 	@echo "== same, with address/UB sanitizers"
 	./build/lisp-asan $(TESTS) $(SLOW_TESTS)
 	@echo "== small heap (many collections)"
-	@# just above what the world itself needs, which grows with each product (PRODUCTS.md)
+	@# just above what the world itself needs, which grows with each product
 	./build/lisp --stats --heap 430000 tests/lisp/check.lisp tests/lisp/gc.lisp
 	@echo "== GC stress: collect every 100 allocations, verifying the heap each time"
 	./build/lisp --stats --gc-verify --gc-every 100 tests/lisp/check.lisp tests/lisp/core.lisp tests/lisp/control.lisp

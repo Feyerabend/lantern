@@ -10,8 +10,7 @@
 ;;; A box can carry an OBJECT. When the box is drawn, each box with an object
 ;;; is reported with its place on the screen, so a window can make it a
 ;;; presentation: Macsyma's formulas are drawn this way, and each of their
-;;; parts can be clicked. PRODUCTS.md: the Document Examiner and the
-;;; Notebook are to lay out their pages with the same boxes.
+;;; parts can be clicked, in the Macsyma window and in the Notebook.
 ;;;
 ;;;   (text-box "x")  (row-box (list a b))  (fraction-box num den)
 ;;;   (power-box base exponent)  (paren-box inner)  (root-box inner)
